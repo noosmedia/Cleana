@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleana</title>
+<link rel="icon" href="/assets/cleana.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="/assets/cleana.svg" alt="">
+      <div><b>Cleana</b><small>PC-Gesundheit</small></div>
+      <button class="side-toggle" id="sideToggle" title="Seitenleiste ein-/ausklappen (Strg+B)"></button>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div class="mini-health" id="miniHealth">
+        <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="track"/><circle cx="18" cy="18" r="15" class="bar" id="miniBar"/></svg>
+        <div><b id="miniScore">–</b><small id="miniLabel">wird geprüft</small></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Übersicht</h1>
+        <p id="pageSub" class="muted"></p>
+      </div>
+      <div class="top-live">
+        <span class="pill pill-rate"><i class="dot down"></i><span id="tbDown">0 B/s</span></span>
+        <span class="pill pill-rate"><i class="dot up"></i><span id="tbUp">0 B/s</span></span>
+        <span class="pill pill-pct"><span class="lbl">CPU</span><span id="tbCpu">0 %</span></span>
+        <span class="pill pill-pct"><span class="lbl">RAM</span><span id="tbMem">0 %</span></span>
+        <button class="icon-btn" id="refreshBtn" title="Alles neu einlesen"></button>
+        <button class="icon-btn" id="themeBtn" title="Helles Design einschalten"></button>
+        <button class="icon-btn" id="fullBtn" title="Vollbild (F11)"></button>
+      </div>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+</div>
+
+<div class="modal-wrap" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <header><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose" title="Schließen"></button></header>
+    <div class="modal-body" id="modalBody"></div>
+    <footer id="modalFoot"></footer>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script src="/app.js"></script>
+<script src="/pages.js"></script>
+<script src="/pages2.js"></script>
+<script src="/pages3.js"></script>
+</body>
+</html>
