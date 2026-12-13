@@ -87,19 +87,39 @@ function squarify(items, x, y, w, h) {
 const TM_COLORS = { dir: ['#7c3aed', '#0891b2'], Bild: ['#db2777', '#f472b6'], Video: ['#ea580c', '#fb923c'], Audio: ['#16a34a', '#34d399'],
   Dokument: ['#2563eb', '#60a5fa'], Archiv: ['#ca8a04', '#fbbf24'], Datei: ['#475569', '#64748b'], loose: ['#334155', '#475569'], mount: ['#0f766e', '#14b8a6'] };
 let dmRO = null;
+// Pfade je Betriebssystem: Windows mit Laufwerksbuchstaben und „\\“, sonst „/“
+const isWinPath = p => /^[A-Za-z]:/.test(p || '');
+function pathRoots(st, parts, withSystem) {
+  const home = st.home || `/home/${st.user}`;
+  if (st.platform === 'windows')
+    return [[home, 'Benutzerordner'], ...parts.map(p => [p.mount, 'Laufwerk ' + p.mount.replace(/\\$/, '')])];
+  const ext = st.platform === 'macos' ? '/Volumes/' : '/media';
+  return [[home, 'Benutzerordner'], ...(withSystem ? [['/', 'System (/)']] : []),
+    ...parts.filter(p => p.mount.startsWith(ext)).map(p => [p.mount, p.mount.split('/').pop()])];
+}
+function pathCrumbs(start) {
+  if (isWinPath(start)) {
+    const segs = start.split(/[\\/]/).filter(Boolean);
+    return segs.map((c, i) => [c, i === 0 ? c + '\\' : segs.slice(0, i + 1).join('\\')]);
+  }
+  const segs = start.split('/').filter(Boolean);
+  return [['/', '/'], ...segs.map((c, i) => [c, '/' + segs.slice(0, i + 1).join('/')])];
+}
 const dmView = () => { try { return localStorage.getItem('cleana-dmview') || 'tiles'; } catch (e) { return 'tiles'; } };
 Pages.diskmap = async (v, path) => {
   const rid = Pages.diskmap.rid = (Pages.diskmap.rid || 0) + 1;   // nur die neueste Anzeige darf zeichnen
   const stale = () => rid !== Pages.diskmap.rid || current !== 'diskmap';
   if (dmRO) { dmRO.disconnect(); dmRO = null; }
-  const home = (await api('/api/system')).static.user;
+  const st = (await api('/api/system')).static;
   const parts = (await api('/api/disks')).partitions;
   if (stale()) return;
-  const start = path || `/home/${home}`;
+  const roots = pathRoots(st, parts, true);
+  const start = path || roots[0][0];
+  const activeRoot = roots.map(r => r[0]).filter(r => start.startsWith(r)).sort((a, b) => b.length - a.length)[0];
   v.innerHTML = `
   <div class="card"><div class="row between" style="margin-bottom:14px">
-      <div class="chips" id="dmRoots">${[[`/home/${home}`, 'Benutzerordner'], ['/', 'System (/)'], ...parts.filter(p => p.mount.startsWith('/media')).map(p => [p.mount, p.mount.split('/').pop()])]
-        .map(([p, l]) => `<button class="chip ${start.startsWith(p) && (p !== '/' || start === '/') ? 'on' : ''}" data-p="${esc(p)}">${esc(l)}</button>`).join('')}</div>
+      <div class="chips" id="dmRoots">${roots
+        .map(([p, l]) => `<button class="chip ${p === activeRoot ? 'on' : ''}" data-p="${esc(p)}">${esc(l)}</button>`).join('')}</div>
       <div class="row"><div class="tabs" id="dmViews" style="margin:0">${[['tiles', 'Kacheln', 'grid'], ['ring', 'Ring', 'disk'], ['bars', 'Balken', 'list']].map(([k, l, ic]) => `<button data-view="${k}" class="${dmView() === k ? 'on' : ''}">${icon(ic)} ${l}</button>`).join('')}</div>
         <button class="btn sm" id="dmOpen">${icon('folder')} Im Dateimanager öffnen</button></div></div>
     <div class="crumbs" id="dmCrumbs"></div>
@@ -108,8 +128,7 @@ Pages.diskmap = async (v, path) => {
   </div>
   <div class="card"><h3>${icon('list')} Inhalt <span class="right" id="dmSum"></span></h3><div class="list" id="dmList"></div></div>`;
   $('#dmRoots').onclick = e => { const b = e.target.closest('[data-p]'); if (b) Pages.diskmap(v, b.dataset.p); };
-  const crumbs = start.split('/').filter(Boolean);
-  $('#dmCrumbs').innerHTML = `<a data-p="/">/</a>` + crumbs.map((c, i) => `<span class="dim">›</span><a data-p="/${crumbs.slice(0, i + 1).join('/')}">${esc(c)}</a>`).join('');
+  $('#dmCrumbs').innerHTML = pathCrumbs(start).map(([c, p], i) => `${i ? '<span class="dim">›</span>' : ''}<a data-p="${esc(p)}">${esc(c)}</a>`).join('');
   $('#dmCrumbs').onclick = e => { const a = e.target.closest('[data-p]'); if (a) Pages.diskmap(v, a.dataset.p); };
   $('#dmOpen').onclick = () => api('/api/open', { path: start });
   let res = await api('/api/files/last?kind=' + encodeURIComponent('map:' + start));
@@ -236,8 +255,7 @@ Pages.files = (v, tab) => {
 
 async function rootChips() {
   const parts = (await api('/api/disks')).partitions;
-  const home = (await api('/api/system')).static.user;
-  return [[`/home/${home}`, 'Benutzerordner'], ...parts.filter(p => p.mount.startsWith('/media')).map(p => [p.mount, p.mount.split('/').pop()])];
+  return pathRoots((await api('/api/system')).static, parts, false);
 }
 
 async function filesDupes(el) {

@@ -12,6 +12,10 @@ from . import __version__, boot, cleaner, files, guardian, history, installs, jo
 from .util import APP_DIR, IS_MAC, IS_WIN, PLATFORM, run_root
 
 WEB_DIR = APP_DIR.parent / "web"
+# Unter Windows kommen Dateitypen sonst aus der Registry (dort ist .js manchmal text/plain)
+for _ext, _typ in ((".js", "application/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"),
+                   (".html", "text/html"), (".png", "image/png")):
+    mimetypes.add_type(_typ, _ext)
 ASSETS_DIR = APP_DIR.parent / "assets"
 TOKEN = secrets.token_urlsafe(24)
 
@@ -429,7 +433,10 @@ class Handler(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(str(fp))[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype in ("application/javascript",):
             ctype += "; charset=utf-8"
-        self._send(200, fp.read_bytes(), ctype)
+        data = fp.read_bytes()
+        if rel == "index.html":
+            data = data.replace(b"<html", f'<html data-platform="{PLATFORM}"'.encode(), 1)
+        self._send(200, data, ctype)
 
     def _thumb(self, path):
         p = os.path.realpath(path)

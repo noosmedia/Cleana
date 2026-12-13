@@ -124,6 +124,7 @@ Pages.health = async v => {
           + (off.length ? `<details style="margin-top:6px"><summary class="muted" style="cursor:pointer">${off.length} Anschlüsse ohne Drehzahl (vermutlich nicht belegt): ${off.map(f => esc(f.label)).join(', ')}</summary></details>` : '')
           + '<p class="dim" style="font-size:12px;margin:12px 0 0">Der Sensor-Chip liefert nur Nummern, keine Anschlussnamen wie CPU_FAN oder CHA_FAN. Mit dem Stift kannst du jedem Lüfter einen eigenen Namen geben.</p>';
       })()
+      : PLATFORM !== 'linux' ? `<div class="empty" style="padding:24px">${icon('fan')}<div>Lüfterdrehzahlen kann Cleana unter ${PLATFORM === 'windows' ? 'Windows' : 'macOS'} bisher nicht auslesen.</div></div>`
       : `<div class="empty" style="padding:24px">${icon('fan')}<div>Das Mainboard meldet keine Lüfterdrehzahlen an Linux.<br><span class="dim">Im Terminal „sudo sensors-detect“ ausführen (alles mit yes bestätigen), danach „sudo modprobe nct6775“ – oder den Treiber, den sensors-detect am Ende nennt – bzw. den PC neu starten.</span></div></div>`}</div>
   </div>
   <div class="card"><h3>${icon('monitor')} Programme auf der Grafikkarte <span class="right">Grafikspeicher je Programm</span></h3><div id="gpuProcs"><div class="skeleton"></div></div></div>`;

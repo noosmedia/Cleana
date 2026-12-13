@@ -137,7 +137,8 @@ jobs:
         run: |
           python tests/smoke_api.py
           python cleana.py --server > url.txt 2> err.txt &
-          for i in $(seq 1 30); do [ -s url.txt ] && break; sleep 1; done
+          for i in $(seq 1 120); do grep -q "token=" url.txt 2>/dev/null && break; sleep 1; done
+          if ! grep -q "token=" url.txt; then echo "Keine Adresse nach 120 s:"; cat err.txt; exit 1; fi
           python tests/screenshots.py --url "$(head -1 url.txt)" --channel chrome --out bilder-macos
       - name: Fenster-App starten
         continue-on-error: true

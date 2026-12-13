@@ -6,7 +6,7 @@ import shlex
 import shutil
 import time
 
-from .util import DATA_DIR, HOME, read_file, run, run_root
+from .util import DATA_DIR, HOME, IS_LINUX, read_file, run, run_root
 
 REPAIRS = [
     {"id": "dpkg_configure", "title": "Unterbrochene Installationen abschließen", "group": "Pakete", "root": True,
@@ -87,6 +87,8 @@ def _broken_items():
 
 def diagnose():
     """Prüft das System und liefert empfohlene Reparaturen mit Begründung."""
+    if not IS_LINUX:
+        return {"repairs": [], "checked": time.time(), "recommendedCount": 0, "unsupported": True}
     rec = {}
     rc, out, _ = run(["dpkg", "--audit"], timeout=20)
     if out.strip():

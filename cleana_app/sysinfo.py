@@ -12,7 +12,7 @@ import time
 
 import psutil
 
-from .util import HOME, load_json, read_file, run, save_json, which
+from .util import HOME, PLATFORM, load_json, read_file, run, save_json, which
 
 HISTORY_LEN = 600  # 10 Minuten bei 1 s
 
@@ -78,7 +78,10 @@ class Sampler:
             freq = None
         temps = cpu_temp()
         g = self.gpu()
-        load = os.getloadavg()
+        try:
+            load = psutil.getloadavg()
+        except Exception:
+            load = (0.0, 0.0, 0.0)
         sample = {
             "t": now, "cpu": round(cpu, 1), "cores": [round(c, 1) for c in cpu_cores],
             "mem": round(vm.percent, 1), "memUsed": vm.total - vm.available, "memTotal": vm.total,
@@ -274,7 +277,7 @@ def static_info():
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "")
     mem_modules = []
     _static_cache = {
-        "hostname": socket.gethostname(), "user": os.environ.get("USER", ""),
+        "hostname": socket.gethostname(), "user": os.environ.get("USER") or os.environ.get("USERNAME", ""), "home": str(HOME), "platform": PLATFORM,
         "os": osr.get("PRETTY_NAME", platform.system()), "osBase": osr.get("UBUNTU_CODENAME", ""),
         "kernel": platform.release(), "arch": platform.machine(),
         "desktop": desktop, "session": session,

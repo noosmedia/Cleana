@@ -874,7 +874,25 @@ function go(page, arg) {
   v.innerHTML = '';
   v.onclick = v.oninput = v.onchange = null;   // Empfänger der vorigen Seite entfernen
   history.replaceState(null, '', `?token=${TOKEN}#${current}`);
+  platformNote(current);
   (Pages[current] || (() => { v.innerHTML = '<div class="empty">Seite fehlt</div>'; }))(v, arg);
+}
+
+/* ---------- Hinweis auf Seiten, die Linux-Werkzeuge brauchen (unter Windows/macOS) */
+const PLATFORM = document.documentElement.dataset.platform || 'linux';
+const LINUX_ONLY = {
+  repair: 'Reparaturen und Updates nutzen apt, dpkg und systemd.',
+  programs: 'Installationsüberwachung und restloses Deinstallieren nutzen apt, flatpak und snap.',
+  startup: 'Autostart und Dienste werden über systemd ausgelesen.',
+  logs: 'Die Protokolle stammen aus dem systemd-Journal.',
+  clean: 'Die Bereinigung kennt bisher nur die Zwischenspeicher und Paket-Reste von Linux.',
+};
+function platformNote(page) {
+  const el = $('#platformNote');
+  if (!el) return;
+  const why = PLATFORM !== 'linux' && LINUX_ONLY[page];
+  el.hidden = !why;
+  if (why) el.innerHTML = `${icon('info')}<div><b>Unter ${PLATFORM === 'windows' ? 'Windows' : 'macOS'} noch nicht verfügbar.</b> ${esc(why)} Überwachung, Netzwerk, Speedtest, Prozesse, Speicher, Sicherheit und Verlauf stehen zur Verfügung.</div>`;
 }
 const onLeave = f => cleanup.push(f);
 const every = (ms, f) => { f(); const t = setInterval(f, ms); onLeave(() => clearInterval(t)); };

@@ -7,14 +7,90 @@ import shutil
 
 import psutil
 
-from .util import read_file, run
+from .util import IS_LINUX, IS_WIN, read_file, run
 
 
 def _item(id_, title, status, detail, fix=None, fix_label=None, page=None):
     return {"id": id_, "title": title, "status": status, "detail": detail, "fix": fix, "fixLabel": fix_label, "page": page}
 
 
+def _ports(fw_on):
+    """Programme, die auf Verbindungen von außen lauschen."""
+    open_ports = {}
+    try:
+        for c in psutil.net_connections(kind="inet"):
+            if c.status != "LISTEN" or not c.laddr:
+                continue
+            ip = c.laddr.ip
+            if ip.startswith("127.") or ip == "::1":
+                continue
+            name = None
+            if c.pid:
+                try:
+                    name = psutil.Process(c.pid).name()
+                except Exception:
+                    pass
+            open_ports.setdefault(c.laddr.port, set()).add(name or "Systemdienst")
+    except Exception:
+        pass
+    plist = [f"{p} ({', '.join(sorted(n))})" for p, n in sorted(open_ports.items())]
+    return _item("ports", "Von außen erreichbare Ports", "ok" if not plist else ("info" if fw_on else "warn"),
+                 "Keine Programme lauschen auf Verbindungen von außen." if not plist else
+                 f"{len(plist)} offen: {', '.join(plist[:10])}{' …' if len(plist) > 10 else ''}" +
+                 (" – die Firewall filtert sie." if fw_on else " – ohne Firewall sind sie im Netz erreichbar."),
+                 page="network", fix_label="Ports ansehen")
+
+
+def _powershell(cmd):
+    rc, out, _ = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], timeout=30)
+    return out.strip() if rc == 0 else ""
+
+
+def _check_other():
+    """Prüfpunkte für Windows und macOS."""
+    items = []
+    if IS_WIN:
+        prof = _powershell("(Get-NetFirewallProfile | ForEach-Object { $_.Enabled }) -join ','")
+        states = [x for x in prof.split(",") if x]
+        on = bool(states) and all(x == "True" for x in states)
+        if states:
+            items.append(_item("firewall", "Firewall", "ok" if on else "crit",
+                               "Die Windows-Firewall ist für alle Netzwerkprofile eingeschaltet." if on else
+                               "Die Windows-Firewall ist für mindestens ein Netzwerkprofil ausgeschaltet."))
+        else:
+            items.append(_item("firewall", "Firewall", "info", "Der Zustand der Windows-Firewall ließ sich nicht abfragen."))
+        av = _powershell("(Get-MpComputerStatus).RealTimeProtectionEnabled")
+        if av in ("True", "False"):
+            items.append(_item("antivirus", "Virenschutz (Microsoft Defender)", "ok" if av == "True" else "warn",
+                               "Der Echtzeitschutz ist eingeschaltet." if av == "True" else
+                               "Der Echtzeitschutz von Microsoft Defender ist aus (oder ein anderes Virenschutzprogramm ist aktiv)."))
+    else:
+        rc, out, _ = run(["/usr/libexec/ApplicationFirewall/socketfilterfw", "--getglobalstate"], timeout=10)
+        on = "enabled" in out.lower()
+        if out.strip():
+            items.append(_item("firewall", "Firewall", "ok" if on else "warn",
+                               "Die macOS-Firewall ist eingeschaltet." if on else
+                               "Die macOS-Firewall ist aus (Systemeinstellungen → Netzwerk → Firewall)."))
+        rc, out, _ = run(["fdesetup", "status"], timeout=10)
+        if out.strip():
+            fv = "is on" in out.lower()
+            items.append(_item("crypt", "Festplattenverschlüsselung (FileVault)", "ok" if fv else "info",
+                               "FileVault verschlüsselt das Startlaufwerk." if fv else "FileVault ist aus."))
+    items.append(_ports(on))
+    return items
+
+
+def _finish(items):
+    order = {"crit": 0, "warn": 1, "info": 2, "ok": 3}
+    items.sort(key=lambda i: order[i["status"]])
+    counts = {k: sum(1 for i in items if i["status"] == k) for k in order}
+    score = max(0, 100 - counts["crit"] * 25 - counts["warn"] * 10)
+    return {"items": items, "counts": counts, "score": score}
+
+
 def check():
+    if not IS_LINUX:
+        return _finish(_check_other())
     items = []
     # Firewall
     ufw = read_file("/etc/ufw/ufw.conf")
@@ -43,31 +119,7 @@ def check():
     # Neustart
     if os.path.exists("/var/run/reboot-required"):
         items.append(_item("reboot", "Neustart ausstehend", "warn", "Installierte Updates (z. B. Kernel) wirken erst nach einem Neustart."))
-    # Offene Ports
-    open_ports = {}
-    try:
-        for c in psutil.net_connections(kind="inet"):
-            if c.status != "LISTEN" or not c.laddr:
-                continue
-            ip = c.laddr.ip
-            if ip.startswith("127.") or ip == "::1":
-                continue
-            name = None
-            if c.pid:
-                try:
-                    name = psutil.Process(c.pid).name()
-                except Exception:
-                    pass
-            open_ports.setdefault(c.laddr.port, set()).add(name or "Systemdienst")
-    except Exception:
-        pass
-    plist = [f"{p} ({', '.join(sorted(n))})" for p, n in sorted(open_ports.items())]
-    fw_on = "ENABLED=yes" in ufw
-    items.append(_item("ports", "Von außen erreichbare Ports", "ok" if not plist else ("info" if fw_on else "warn"),
-                       "Keine Programme lauschen auf Verbindungen von außen." if not plist else
-                       f"{len(plist)} offen: {', '.join(plist[:10])}{' …' if len(plist) > 10 else ''}" +
-                       (" – die Firewall filtert sie." if fw_on else " – ohne Firewall sind sie im Netz erreichbar."),
-                       page="network", fix_label="Ports ansehen"))
+    items.append(_ports("ENABLED=yes" in ufw))
     # SSH-Server
     rc, out, _ = run(["systemctl", "is-active", "ssh"], timeout=5)
     if out.strip() == "active":
@@ -119,8 +171,4 @@ def check():
         items.append(_item("timeshift", "Systemsicherung (Timeshift)", "ok" if ok else "warn",
                            "Timeshift sichert das System regelmäßig." if ok else "Timeshift ist nicht (zeitgesteuert) eingerichtet – bei Problemen gibt es keinen Wiederherstellungspunkt.",
                            None if ok else "open_timeshift", "Timeshift öffnen"))
-    order = {"crit": 0, "warn": 1, "info": 2, "ok": 3}
-    items.sort(key=lambda i: order[i["status"]])
-    counts = {k: sum(1 for i in items if i["status"] == k) for k in order}
-    score = max(0, 100 - counts["crit"] * 25 - counts["warn"] * 10)
-    return {"items": items, "counts": counts, "score": score}
+    return _finish(items)
