@@ -2,11 +2,12 @@
 import glob
 import hashlib
 import os
+import shutil
 import stat
 import subprocess
 import time
 
-from .util import HOME
+from .util import HOME, disk_bytes, uid
 
 H = str(HOME)
 SKIP_ROOTS = ("/proc", "/sys", "/dev", "/run", "/snap", "/tmp/.X11-unix")
@@ -61,7 +62,7 @@ def _tree_size(path, dev, job=None, counter=None):
                         if st.st_dev == dev and not e.path.startswith(SKIP_ROOTS):
                             stack.append(e.path)
                     elif stat.S_ISREG(st.st_mode):
-                        total += st.st_blocks * 512
+                        total += disk_bytes(st)
                         files += 1
                         if counter is not None:
                             counter[0] += 1
@@ -101,7 +102,7 @@ def map_scan(job, path):
                 s, c = _tree_size(e.path, dev, job, counter)
                 children.append({"name": e.name, "path": e.path, "dir": True, "size": s, "count": c})
         elif stat.S_ISREG(st.st_mode):
-            size = st.st_blocks * 512
+            size = disk_bytes(st)
             if size >= 50 * 1024 * 1024:
                 children.append({"name": e.name, "path": e.path, "dir": False, "size": size, "count": 1, "kind": kind_of(e.name)})
             else:
@@ -114,8 +115,8 @@ def map_scan(job, path):
                          "size": loose_size, "count": loose_count})
     children.sort(key=lambda c: -c["size"])
     try:
-        vfs = os.statvfs(path)
-        fs = {"total": vfs.f_blocks * vfs.f_frsize, "free": vfs.f_bavail * vfs.f_frsize}
+        du = shutil.disk_usage(path)
+        fs = {"total": du.total, "free": du.free}
     except OSError:
         fs = None
     res = {"path": path, "parent": os.path.dirname(path) if path != "/" else None, "children": children,
@@ -263,7 +264,7 @@ def can_trash(path):
     elif not p.startswith("/media/"):
         return False, "Nur Dateien im Benutzerordner und auf eingehängten Laufwerken"
     try:
-        if os.lstat(p).st_uid != os.getuid():
+        if os.lstat(p).st_uid != uid():
             return False, "Gehört einem anderen Benutzer"
     except OSError as ex:
         return False, str(ex)

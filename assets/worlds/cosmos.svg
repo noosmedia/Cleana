@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260">
+  <defs>
+    <radialGradient id="sky" cx=".68" cy=".58" r=".65"><stop stop-color="#b975ec"/><stop offset=".46" stop-color="#622e9c"/><stop offset="1" stop-color="#211442"/></radialGradient>
+    <radialGradient id="orb" cx=".22" cy=".16" r=".83"><stop stop-color="#ffe2f8"/><stop offset=".36" stop-color="#f083db"/><stop offset=".72" stop-color="#9547d6"/><stop offset=".94" stop-color="#481b87"/><stop offset="1" stop-color="#723dcf"/></radialGradient>
+    <linearGradient id="ring"><stop stop-color="#ba91ff"/><stop offset=".4" stop-color="#fff5f0"/><stop offset=".8" stop-color="#f6a0ef"/><stop offset="1" stop-color="#aa79ff"/></linearGradient>
+    <pattern id="stars" width="147" height="106" patternUnits="userSpaceOnUse">
+      <path d="M7 24h1M107 13h1M78 80h1M40 43h1M22 79h1M99 48h1M126 81h1" stroke="#fddaff" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M123 24h1M89 33h1M16 40h1M40 67h1M62 7h1M118 49h1M92 61h1M62 92h1M144 5h1M83 47h1M133 100h1" stroke="#f6aeed" opacity=".8"/>
+    </pattern>
+    <clipPath id="disc"><circle cx="414" cy="126" r="77"/></clipPath>
+  </defs>
+  <path d="M0 0H640V260H0Z" fill="url(#sky)"/>
+  <path d="M0 0H640V260H0Z" fill="url(#stars)" opacity=".7"/>
+  <g fill="#ffd7fb"><path d="M275 52l2 9 9 2-9 2-2 9-2-9-9-2 9-2Z"/><path d="M522 168l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/></g>
+  <g transform="rotate(-19 414 126)">
+    <g fill="none" stroke="url(#ring)"><ellipse cx="414" cy="126" rx="165" ry="25" stroke-width="8" opacity=".6"/><ellipse cx="414" cy="126" rx="187" ry="33"/><ellipse cx="414" cy="126" rx="234" ry="47" opacity=".36"/></g>
+    <circle cx="414" cy="126" r="77" fill="url(#orb)" stroke="#ffbfff" stroke-width="1.2"/>
+    <g clip-path="url(#disc)" fill="none" stroke="#fdd6ff" opacity=".25">
+      <path d="M294 55Q405 140 526 76" stroke-width="8"/><path d="M294 90Q404 163 529 94" stroke-width="3"/><path d="M300 129Q420 206 540 122" stroke-width="13"/>
+    </g>
+    <g fill="none" stroke="url(#ring)"><path d="M249 126a165 25 0 0 0 330 0" stroke-width="8"/><path d="M227 126a187 33 0 0 0 374 0" stroke-width="1.6"/><path d="M268 126a146 19 0 0 0 292 0" stroke-width="2.4"/></g>
+  </g>
+  <circle cx="557" cy="63" r="14" fill="url(#orb)"/><circle cx="308" cy="212" r="8" fill="url(#orb)"/>
+  <path d="M150 140l150-114M453 251l136-100" stroke="#ffdefa" opacity=".3"/>
+</svg>

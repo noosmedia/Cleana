@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Cleana
+GenericName=PC-Gesundheit
+Comment=PC überwachen, bereinigen, reparieren und Programme restlos deinstallieren
+Exec=cleana %U
+Icon=cleana
+Terminal=false
+Categories=System;Monitor;Utility;
+Keywords=System;Bereinigung;Reparatur;Netzwerk;Speedtest;Deinstallieren;Monitor;
+StartupWMClass=cleana

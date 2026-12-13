@@ -2,9 +2,24 @@
 
 # Cleana
 
-PC-Gesundheit für Linux Mint / Ubuntu: überwachen, bereinigen, reparieren, Netzwerk messen und Programme **restlos** deinstallieren – mit animierter Oberfläche in einem eigenen Fenster.
+PC-Gesundheit für Linux, Windows und macOS: überwachen, bereinigen, reparieren, Netzwerk messen und Programme **restlos** deinstallieren – mit animierter Oberfläche in einem eigenen Fenster.
 
-## Starten
+## Installieren
+
+Fertige Pakete liegen unter **Releases**:
+
+| System | Datei | Installation |
+|---|---|---|
+| Windows 10/11 | `Cleana-Setup-<Version>.exe` | ausführen (ohne Admin-Rechte möglich) |
+| Ubuntu, Linux Mint, Debian | `cleana_<Version>_all.deb` | `sudo apt install ./cleana_<Version>_all.deb` |
+| andere Linux-Systeme | `Cleana-<Version>-x86_64.AppImage` | ausführbar machen und starten (braucht Python 3) |
+| macOS | – | aus dem Quellcode: `pip3 install psutil pywebview` und `python3 cleana.py` |
+
+Unter Windows und macOS öffnet Cleana sein Fenster über pywebview (Windows: Edge WebView2, macOS: WebKit). Funktionen, die Linux-Werkzeuge brauchen (apt, flatpak, systemd, ufw, pkexec), melden dort, dass sie noch nicht verfügbar sind.
+
+Pakete selbst bauen: `packaging/build_deb.sh`, `packaging/build_appimage.sh`, Windows über den GitHub-Ablauf `.github/workflows/release.yml` (PyInstaller + Inno Setup). Ein Tag `v<Version>` baut alles und legt das Release an.
+
+## Starten aus dem Quellcode
 
 ```bash
 ./install.sh        # einmalig: Eintrag im Programmmenü anlegen
@@ -14,6 +29,14 @@ PC-Gesundheit für Linux Mint / Ubuntu: überwachen, bereinigen, reparieren, Net
 ```
 
 Voraussetzungen (bei Linux Mint 22 vorhanden): `python3-psutil`, `gir1.2-webkit2-4.1`, `policykit-1` (pkexec). Optional: `smartmontools` (SMART), `zenity` (Dateiauswahl).
+
+## Ansicht anpassen
+
+Mit **−** und **+** in der Kopfzeile lässt sich die gesamte Oberfläche von 70 bis 150 % skalieren. Ein Klick auf die Prozentzahl stellt 100 % wieder her. Die Tastenkürzel sind **Strg + Minus**, **Strg + Plus** und **Strg + 0**. Unter **Wächter & Einstellungen → Darstellung** findest du die Direktwahl für 80, 90, 100, 110 und 120 %. Cleana speichert die Größe für den nächsten Start.
+
+Unter **Darstellung → Farbwelt** wählst du Polarlicht, Lagune, Bergwald, Abendrot, Kosmos oder Gletscher. Jede Farbwelt lässt sich mit dem hellen und dunklen Modus kombinieren. Die Sonne oder der Mond oben rechts wechselt nur den Modus.
+
+In der Übersicht öffnet **Details ansehen** die Begründung des Gesundheitswerts. Ein Klick auf eine Messkarte führt zum passenden Leistungsdiagramm. Für den Netzwerkverlauf kannst du zwischen einer, zwei und fünf Minuten wechseln.
 
 ## Funktionen
 

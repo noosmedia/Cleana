@@ -1,0 +1,130 @@
+/* Eigene Oberflächen und Messfarben je Farbwelt. Warn- und Fehlerfarben bleiben gleich. */
+:root { --download: #26caae; --upload: #9282fa; }
+:root[data-theme=light] { --download: #00846e; --upload: #7354d6; }
+
+:root[data-world=lagoon] {
+  --bg: #051619; --bg2: #092125; --panel: #0e292e; --panel-solid: #12363b;
+  --text: #ebfffc; --muted: #a1c5c6; --dim: #84aaae; --violet2: #057c80;
+  --tone: #46e7d0; --second: #52baf9; --third: #b7ea83; --fourth: #ffba79;
+}
+:root[data-world=lagoon][data-theme=light] {
+  --bg: #e9f6f5; --bg2: #f7fffe; --text: #0b3439; --muted: #43666b; --dim: #527378;
+  --tone: #007870; --second: #1468ae; --third: #568119; --fourth: #b65620;
+}
+:root[data-world=forest] {
+  --bg: #0c1713; --bg2: #121f1a; --panel: #192b22; --panel-solid: #20372a;
+  --text: #f1faea; --muted: #b1c8b7; --dim: #91ac99; --violet2: #357753;
+  --tone: #8fe4a9; --second: #ebd67d; --third: #60d9c8; --fourth: #ffa37f;
+}
+:root[data-world=forest][data-theme=light] {
+  --bg: #eef4e9; --bg2: #fcfff7; --text: #1b3828; --muted: #506755; --dim: #5b775f;
+  --tone: #23734c; --second: #916514; --third: #047e81; --fourth: #bd4d21;
+}
+:root[data-world=sunset] {
+  --bg: #1e1019; --bg2: #29151e; --panel: #331e28; --panel-solid: #432935;
+  --text: #fff3ef; --muted: #d7b4bc; --dim: #bf949f; --violet2: #ac3e42;
+  --tone: #ff947d; --second: #ffca78; --third: #e99eea; --fourth: #84d9d4;
+}
+:root[data-world=sunset][data-theme=light] {
+  --bg: #fbf0eb; --bg2: #fffbf6; --text: #48212c; --muted: #805363; --dim: #895f62;
+  --tone: #b4393e; --second: #a15b06; --third: #a23a95; --fourth: #0d7b7f;
+}
+:root[data-world=cosmos] {
+  --bg: #130e22; --bg2: #1c1431; --panel: #241a3b; --panel-solid: #302249;
+  --text: #faf4ff; --muted: #c5b6db; --dim: #ac98c7; --violet2: #8440ba;
+  --tone: #cc9aff; --second: #fc91c3; --third: #78ccff; --fourth: #ffc087;
+}
+:root[data-world=cosmos][data-theme=light] {
+  --bg: #f4edfc; --bg2: #fdfaff; --text: #341f51; --muted: #695580; --dim: #76608d;
+  --tone: #7a39bc; --second: #b72b78; --third: #146db1; --fourth: #ae581b;
+}
+:root[data-world=ice] {
+  --bg: #10161f; --bg2: #141d29; --panel: #1b2736; --panel-solid: #233348;
+  --text: #f5faff; --muted: #b1c4d9; --dim: #93aac1; --violet2: #3469a2;
+  --tone: #98c8ff; --second: #67e2e8; --third: #c3adff; --fourth: #f7c695;
+}
+:root[data-world=ice][data-theme=light] {
+  --bg: #eaf1f9; --bg2: #f8fbff; --text: #142e4b; --muted: #4a637f; --dim: #57728c;
+  --tone: #255ea1; --second: #007982; --third: #7353a8; --fourth: #996120;
+}
+
+:root[data-world]:not([data-world=polar]) {
+  --accent-ink: var(--tone); --violet: var(--tone); --cyan: var(--second); --blue: var(--third);
+  --selected: color-mix(in srgb, var(--tone) 15%, transparent);
+  --soft: color-mix(in srgb, var(--tone) 6%, transparent);
+  --line: color-mix(in srgb, var(--muted) 17%, transparent);
+  --line-hi: color-mix(in srgb, var(--muted) 34%, transparent);
+  --panel-hi: color-mix(in srgb, var(--panel), var(--tone) 12%);
+  --grad: linear-gradient(125deg, var(--tone), var(--second) 65%, var(--third));
+  --action-gradient: linear-gradient(120deg, var(--violet2), color-mix(in srgb, var(--violet2), #101521 30%));
+  --upload: var(--second); --download: var(--tone);
+}
+:root[data-world]:not([data-world=polar])[data-theme=light] {
+  --panel: #fff; --panel-solid: var(--bg2); --shadow: 0 3px 12px var(--soft);
+}
+:root[data-world]:not([data-world=polar]) .health-banner {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--panel) 90%, var(--tone)), var(--panel) 49%, var(--bg2));
+  border-color: color-mix(in srgb, var(--tone) 25%, var(--panel));
+}
+:root:not([data-world=polar]) .health-banner::before { display: none; }
+#worldArt img {
+  position: absolute; z-index: -1; pointer-events: none; inset: 0 0 0 auto; width: 59%; height: 100%;
+  object-fit: cover; object-position: 63% 50%; mask-image: linear-gradient(90deg, transparent, #000 41%);
+  transform-origin: 78% 55%; animation: scene-breathe 24s ease-in-out infinite alternate;
+}
+@keyframes scene-breathe { to { transform: scale(1.045); } }
+:root[data-world]:not([data-world=polar]) .dial { background: radial-gradient(circle, var(--bg2) 45%, transparent 70%); }
+:root[data-world]:not([data-world=polar]) .notches { stroke: var(--line-hi); }
+:root[data-world]:not([data-world=polar]) #scoreArc { filter: drop-shadow(0 0 6px var(--selected)); }
+:root:not([data-world=polar]) :is(#scoreColor, #hg, #spg) stop:first-child { stop-color: var(--third); }
+:root:not([data-world=polar]) :is(#scoreColor, #hg, #spg) stop:nth-child(2) { stop-color: var(--tone); }
+:root:not([data-world=polar]) :is(#scoreColor, #hg, #spg) stop:last-child { stop-color: var(--second); }
+:root[data-world]:not([data-world=polar]) .eyebrow { color: var(--tone); }
+:root[data-world]:not([data-world=polar]) :is(.dial span,.health-copy p) { color: var(--muted); }
+:root[data-world]:not([data-world=polar]) #scoreDetails { background: var(--soft); border-color: var(--line-hi); }
+:root[data-world]:not([data-world=polar]) #scoreDetails:hover { background: var(--selected); }
+:root[data-world]:not([data-world=polar]) .cpu { --accent: var(--tone); }
+:root[data-world]:not([data-world=polar]) .mem { --accent: var(--second); }
+:root[data-world]:not([data-world=polar]) .gpuUtil { --accent: var(--third); }
+:root[data-world]:not([data-world=polar]) .cpuTemp { --accent: var(--fourth); }
+:root[data-world] .rates div:first-child svg { color: var(--download); }
+:root[data-world] .rates div + div svg { color: var(--upload); }
+:root[data-world]:not([data-world=polar]) :is(.sel-menu,.ctx-menu,.tip-pop,.modal,.toast,th) {
+  background: var(--panel-solid); color: var(--text); border-color: var(--line-hi);
+}
+:root[data-world]:not([data-world=polar]) :is(.badge:not(.green,.red,.amber,.gray),.sel-opt.on) {
+  background: var(--selected); color: var(--accent-ink);
+}
+:root[data-world]:not([data-world=polar]) .go {
+  background: var(--action-gradient); box-shadow: 0 0 0 12px var(--selected); animation: none;
+}
+
+/* Miniaturen der tatsächlich verwendeten Motive */
+#themeChips .chip { display: flex; align-items: center; gap: 6px; border-radius: 9px; }
+#themeChips svg { width: 15px; height: 15px; }
+.world-setting { display: block; container: choices / inline-size; }
+#worldChoices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-top: 11px; }
+#worldChoices button { border-radius: 12px; border: 1px solid var(--line); background: var(--soft); overflow: hidden;
+  padding: 0; cursor: pointer; transition: background .18s, border-color .18s; }
+#worldChoices button:hover { border-color: var(--accent-ink); }
+#worldChoices button.on { background: var(--selected); border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); }
+.world-preview { display: block; position: relative; overflow: hidden; width: 100%; aspect-ratio: 2.45; background: #172441; }
+.world-preview img, .world-preview .waves:not([width]) {
+  display: block; position: static; width: 100%; height: 100%; object-fit: cover;
+  mix-blend-mode: normal; filter: none; transition: transform .35s;
+}
+.world-preview .waves g { animation: none; }
+.world-preview .waves:not([width]) { opacity: 1; }
+.world-preview .front-wave { stroke-width: 2; opacity: 1; }
+#worldChoices button:hover .world-preview > * { transform: scale(1.08); }
+.world-name { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; font-weight: 600; color: var(--muted); }
+.world-name svg { visibility: hidden; width: 15px; height: 15px; stroke-width: 2.7; }
+.on .world-name { color: var(--accent-ink); }
+.on .world-name svg { visibility: visible; }
+@container choices (max-width: 22rem) { #worldChoices { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@container view (max-width: 48.4rem) { .settings-grid > div:nth-child(2) { grid-row: 1; } }
+@container view (max-width: 52.5rem) {
+  #worldArt img { width: 48%; mask-image: linear-gradient(90deg, transparent 10%, #000 85%); }
+}
+@container view (max-width: 36.3rem) { #worldArt img { opacity: .24; } }

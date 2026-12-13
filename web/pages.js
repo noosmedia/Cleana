@@ -1,7 +1,7 @@
-/* Cleana – Seiten Teil 1: Übersicht, Leistung, Hardware, Prozesse, Speicher, Autostart, Protokolle, Tipps */
+/* Cleana – Seiten Teil 1: Leistung, Hardware, Prozesse, Speicher, Autostart, Protokolle, Tipps */
 'use strict';
 
-const C = { violet: '#a78bfa', cyan: '#22d3ee', pink: '#f472b6', green: '#34d399', amber: '#fbbf24', blue: '#60a5fa', orange: '#fb923c' };
+const C = { violet: 'var(--violet)', cyan: 'var(--cyan)', pink: 'var(--pink)', green: 'var(--green)', amber: 'var(--amber)', blue: 'var(--blue)', orange: 'var(--orange)' };
 
 function ringHTML(id) {
   const r = 92, circ = 2 * Math.PI * r;
@@ -36,92 +36,8 @@ function appColor(name) {
   return `linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 50) % 360} 75% 45%))`;
 }
 
-/* =================================================================== Übersicht */
-Pages.dashboard = async v => {
-  v.innerHTML = `
-  <div class="grid g-hero">
-    <div class="card glow health-hero">${ringHTML('hr')}
-      <div class="health-label" id="hLabel">Wird geprüft …</div>
-      <ul class="reasons" id="hReasons"></ul></div>
-    <div class="grid g2" style="margin:0">
-      <div class="card hover">${gaugeHTML('gCpu', 'Prozessor', [C.violet, C.cyan])}<canvas class="spark" id="spCpu"></canvas></div>
-      <div class="card hover">${gaugeHTML('gMem', 'Arbeitsspeicher', [C.cyan, C.green])}<canvas class="spark" id="spMem"></canvas></div>
-      <div class="card hover">${gaugeHTML('gGpu', 'Grafikkarte', [C.pink, C.violet])}<canvas class="spark" id="spGpu"></canvas></div>
-      <div class="card hover">${gaugeHTML('gTemp', 'Temperatur', [C.amber, C.pink])}<canvas class="spark" id="spTemp"></canvas></div>
-    </div>
-  </div>
-  <div class="grid g-21">
-    <div class="card"><h3>${icon('wifi')} Netzwerk live <span class="right"><span class="legend"><span><i style="background:${C.cyan}"></i>Download <b id="dDown" class="num fix-rate">–</b></span><span><i style="background:${C.pink}"></i>Upload <b id="dUp" class="num fix-rate">–</b></span></span></span></h3>
-      <canvas class="chart" id="netChart"></canvas></div>
-    <div class="card"><h3>${icon('zap')} Schnellaktionen</h3>
-      <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px">
-        <button class="btn" onclick="go('clean')">${icon('sparkles')} Bereinigen</button>
-        <button class="btn" onclick="go('speed')">${icon('gauge')} Speedtest</button>
-        <button class="btn" onclick="go('repair')">${icon('wrench')} Reparieren</button>
-        <button class="btn" onclick="go('programs')">${icon('package')} Programme</button>
-        <button class="btn" onclick="go('security')">${icon('shield')} Sicherheit</button>
-        <button class="btn" onclick="runJob('/api/report', {}, { title: 'Gesundheitsbericht erstellen' })">${icon('pdf')} Bericht (PDF)</button>
-      </div>
-      <div class="stats">
-        <div class="stat"><span class="v num" id="dUptime">–</span><span class="l">Laufzeit seit Start</span></div>
-        <div class="stat"><span class="v num" id="dProcs">–</span><span class="l">Prozesse</span></div>
-        <div class="stat"><span class="v num" id="dToday">–</span><span class="l">Datenverkehr heute</span></div>
-        <div class="stat"><span class="v num" id="dSpeed">–</span><span class="l">Letzter Speedtest</span></div>
-      </div></div>
-  </div>
-  <div class="grid g-21">
-    <div class="card"><h3>${icon('bulb')} Tipps & Vorschläge <span class="right"><button class="btn sm" onclick="go('tips')">Alle ansehen</button></span></h3><div class="tips" id="dTips"><div class="skeleton"></div><div class="skeleton"></div></div></div>
-    <div class="card"><h3>${icon('disk')} Laufwerke <span class="right"><button class="btn sm" onclick="go('storage')">Details</button></span></h3><div id="dParts"><div class="skeleton"></div></div></div>
-  </div>
-  <div class="card" id="dSys"><h3>${icon('monitor')} Dein System</h3><div class="skeleton"></div></div>`;
-
-  const net = new LineChart($('#netChart'), { series: [{ label: 'Download', color: C.cyan }, { label: 'Upload', color: C.pink }], unit: v => bytes(v, 0) + '/s', points: 120 });
-  net.set([Live.series('rx'), Live.series('tx')]);
-  const sp = { cpu: miniChart($('#spCpu'), C.violet, 100), mem: miniChart($('#spMem'), C.cyan, 100), gpu: miniChart($('#spGpu'), C.pink, 100), temp: miniChart($('#spTemp'), C.amber, 100) };
-  sp.cpu.set([Live.series('cpu', 61)]); sp.mem.set([Live.series('mem', 61)]); sp.gpu.set([Live.series('gpuUtil', 61)]); sp.temp.set([Live.series('cpuTemp', 61)]);
-  const upd = d => {
-    setGauge('gCpu', d.cpu, 100, d.cpu, '%', d.freq ? `${nf1.format(d.freq / 1000)} GHz` : '', `Last ${d.load.map(x => nf1.format(x)).join(' · ')}`);
-    setGauge('gMem', d.mem, 100, d.mem, '%', `${bytes(d.memUsed)} / ${bytes(d.memTotal)}`, d.swapTotal ? `Swap ${nf0.format(d.swap)} %` : 'Kein Swap');
-    if (d.gpu) setGauge('gGpu', d.gpu.util, 100, d.gpu.util ?? 0, '%', esc(d.gpu.name.replace('NVIDIA GeForce ', '')), d.gpu.memTotal ? `VRAM ${bytes(d.gpu.memUsed * 1048576)} / ${bytes(d.gpu.memTotal * 1048576)}` : '');
-    else setGauge('gGpu', 0, 100, '–', '', 'keine Daten', '');
-    const t = d.cpuTemp;
-    setGauge('gTemp', t || 0, 100, t != null ? t : '–', '°C', 'CPU', d.gpu?.temp != null ? `GPU ${nf0.format(d.gpu.temp)} °C` : '');
-    sp.cpu.push([d.cpu]); sp.mem.push([d.mem]); sp.gpu.push([d.gpu?.util]); sp.temp.push([d.cpuTemp]);
-    net.push([d.rx, d.tx]);
-    tweenNum($('#dDown'), d.rx, rateF); tweenNum($('#dUp'), d.tx, rateF);
-    $('#dUptime').textContent = dur(d.uptime); $('#dProcs').textContent = d.procs;
-  };
-  if (Live.last && Live.last.cpu != null) upd(Live.last);
-  onLeave(Live.on(upd));
-
-  const o = await refreshMini();
-  if (!o || current !== 'dashboard') return;
-  if (o.pending) { $('#hLabel').textContent = 'Wird geprüft …'; setTimeout(() => current === 'dashboard' && go('dashboard'), 6000); return; }
-  setRing('hr', o.health.score);
-  $('#hLabel').innerHTML = `${esc(o.health.label)}`;
-  $('#hReasons').innerHTML = o.health.reasons.length ? o.health.reasons.slice(0, 4).map(r => `<li><b>−${r.points}</b>${esc(r.why)}</li>`).join('')
-    : `<li style="justify-content:center;color:var(--green)">${icon('check')} Keine Abzüge – alles bestens</li>`;
-  $('#dTips').innerHTML = o.tips.slice(0, 4).map(tipHTML).join('');
-  $('#dParts').innerHTML = partBars(o.disks.partitions.slice(0, 6)); animateMeters($('#dParts'));
-  const today = new Date().toISOString().slice(0, 10), tr = o.traffic[today];
-  $('#dToday').textContent = tr ? bytes(tr[0] + tr[1]) : '–';
-  $('#dSpeed').innerHTML = o.speed ? `${nf0.format(o.speed.download)}<small>Mbit/s</small>` : '–';
-  const s = o.static;
-  $('#dSys').innerHTML = `<h3>${icon('monitor')} Dein System <span class="right"><button class="btn sm" onclick="go('health')">Alle Details</button></span></h3>
-    <div class="stats">
-      <div class="stat"><span class="l">Betriebssystem</span><b>${esc(s.os)}</b></div>
-      <div class="stat"><span class="l">Kernel</span><b>${esc(s.kernel)}</b></div>
-      <div class="stat"><span class="l">Prozessor</span><b>${esc(s.cpu)}</b></div>
-      <div class="stat"><span class="l">Arbeitsspeicher</span><b>${bytes(s.memTotal, 0)}</b></div>
-      <div class="stat"><span class="l">Grafik</span><b>${esc((s.gpus[0] || '–').replace(/\[|\]/g, ''))}</b></div>
-      <div class="stat"><span class="l">Mainboard</span><b>${esc(s.board || '–')}</b></div>
-      <div class="stat"><span class="l">Rechnername</span><b>${esc(s.hostname)}</b></div>
-      <div class="stat"><span class="l">Oberfläche</span><b>${esc(s.desktop)} (${esc(s.session)})</b></div>
-    </div>`;
-};
-
 /* =================================================================== Leistung */
-Pages.performance = v => {
+Pages.performance = (v, focus) => {
   v.innerHTML = `
   <div class="grid g-21">
     <div class="card"><h3>${icon('cpu')} Prozessor <span class="right num fix-wide" id="pCpuNow"></span></h3><canvas class="chart tall" id="cCpu"></canvas></div>
@@ -139,6 +55,7 @@ Pages.performance = v => {
     <div class="card"><h3>${icon('monitor')} Grafikkarte <span class="right"><span class="legend"><span><i style="background:${C.pink}"></i>Auslastung %</span><span><i style="background:${C.amber}"></i>Temperatur °C</span></span></span></h3><canvas class="chart" id="cGpu"></canvas><div class="sub" id="pGpu" style="margin:10px 0 0"></div></div>
     <div class="card"><h3>${icon('wifi')} Netzwerk <span class="right"><span class="legend"><span><i style="background:${C.cyan}"></i>Download</span><span><i style="background:${C.pink}"></i>Upload</span></span></span></h3><canvas class="chart" id="cNet"></canvas><div class="sub" id="pNet" style="margin:10px 0 0"></div></div>
   </div>`;
+  if (focus) document.getElementById(focus)?.closest('.card').scrollIntoView({block: 'center'});
   const N = 300;
   const cpu = new LineChart($('#cCpu'), { series: [{ label: 'CPU', color: C.violet }, { label: 'Temp', color: C.amber }], max: 100, unit: v => nf0.format(v), points: N });
   const mem = new LineChart($('#cMem'), { series: [{ label: 'RAM %', color: C.cyan }, { label: 'Swap %', color: C.amber }], max: 100, unit: v => nf0.format(v) + ' %', points: N });
@@ -151,20 +68,22 @@ Pages.performance = v => {
   gpu.set([Live.series('gpuUtil', N), Live.series('gpuTemp', N)]);
   net.set([Live.series('rx', N), Live.series('tx', N)]);
   let coresBuilt = false;
-  const upd = d => {
-    cpu.push([d.cpu, d.cpuTemp]); mem.push([d.mem, d.swap]); disk.push([d.diskR, d.diskW]);
-    gpu.push([d.gpu?.util, d.gpu?.temp]); net.push([d.rx, d.tx]);
+  const upd = (d, append = true) => {
+    if (append) {
+      cpu.push([d.cpu, d.cpuTemp]); mem.push([d.mem, d.swap]); disk.push([d.diskR, d.diskW]);
+      gpu.push([d.gpu?.util, d.gpu?.temp]); net.push([d.rx, d.tx]);
+    }
     tweenNum($('#pCpuNow'), d.cpu, v => `${pct(v)} · ${deg(d.cpuTemp)}`);
     if (!coresBuilt) { $('#cores').innerHTML = d.cores.map((c, i) => `<div class="core"><i></i><span>${i}</span></div>`).join(''); coresBuilt = true; }
-    $$('#cores .core').forEach((el, i) => { const c = d.cores[i] || 0; el.firstChild.style.height = c + '%'; el.title = `Thread ${i}: ${nf0.format(c)} %`; });
+    $$('#cores .core').forEach((el, i) => { const c = d.cores[i] || 0; el.firstChild.style.height = c + '%'; el.dataset.tip = `Thread ${i}: ${nf0.format(c)} %`; });
     if (d.freq) tweenNum($('#pFreqV'), d.freq / 1000, v => nf1.format(v)); else $('#pFreqV').textContent = '–';
     $('#pLoad').textContent = d.load.map(x => nf1.format(x)).join(' / ');
     $('#pMem').textContent = `RAM ${bytes(d.memUsed)} von ${bytes(d.memTotal)} belegt · Swap ${bytes(d.swapUsed)} von ${bytes(d.swapTotal)}`;
     $('#pDisk').textContent = `Lesen ${rate(d.diskR)} · Schreiben ${rate(d.diskW)}`;
-    $('#pGpu').textContent = d.gpu ? `${d.gpu.name} · ${nf0.format(d.gpu.util)} % · ${deg(d.gpu.temp)} · ${d.gpu.power != null ? nf0.format(d.gpu.power) + ' W von ' + nf0.format(d.gpu.powerLimit) + ' W' : ''} · Lüfter ${d.gpu.fan != null ? nf0.format(d.gpu.fan) + ' %' : '–'}` : 'Keine Grafikdaten verfügbar';
+    $('#pGpu').textContent = d.gpu ? `${d.gpu.name} · ${pct(d.gpu.util)} · ${deg(d.gpu.temp)} · ${d.gpu.power != null ? nf0.format(d.gpu.power) + ' W von ' + nf0.format(d.gpu.powerLimit) + ' W' : ''} · Lüfter ${d.gpu.fan != null ? nf0.format(d.gpu.fan) + ' %' : '–'}` : 'Keine Grafikdaten verfügbar';
     $('#pNet').textContent = `Download ${rate(d.rx)} (${mbit(d.rx)} Mbit/s) · Upload ${rate(d.tx)} (${mbit(d.tx)} Mbit/s) · seit Start ↓ ${bytes(d.rxTotal)} ↑ ${bytes(d.txTotal)}`;
   };
-  if (Live.last && Live.last.cores) upd(Live.last);
+  if (Live.last && Live.last.cores) upd(Live.last, false);
   onLeave(Live.on(upd));
 };
 
@@ -256,7 +175,7 @@ Pages.processes = v => {
   $$('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; sort = { k, d: sort.k === k ? -sort.d : (k === 'name' || k === 'user' ? 1 : -1) }; render(); });
   $('#pBody').onclick = async e => {
     const b = e.target.closest('[data-kill]'); if (!b) return;
-    const ok = await confirmBox('Prozess beenden?', `<p><b>${b.dataset.name}</b> (PID ${b.dataset.kill}) wird beendet. Nicht gespeicherte Daten in diesem Programm gehen verloren.</p>`, 'Beenden', true);
+    const ok = await confirmBox('Prozess beenden?', `<p><b>${esc(b.dataset.name)}</b> (PID ${b.dataset.kill}) wird beendet. Nicht gespeicherte Daten in diesem Programm gehen verloren.</p>`, 'Beenden', true);
     if (!ok) return;
     const r = await api('/api/kill', { pid: +b.dataset.kill });
     toast(esc(r.msg), r.ok ? 'ok' : 'err');

@@ -68,6 +68,10 @@ const meterCls = v => v >= 90 ? 'crit' : v >= 80 ? 'warn' : '';
 
 /* ---------- Symbole (Lucide-Stil, selbst gezeichnet) */
 const ICONS = {
+  arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  diagonal: '<path d="M5 19 19 5M6 5h13v13"/>',
+  ram: '<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M6 9v5m4-5v5m4-5v5m4-5v5M6 18v2m4-2v2m4-2v2m4-2v2"/>',
+  gpu: '<rect x="3" y="5" width="19" height="13" rx="2"/><circle cx="10" cy="11.5" r="3.5"/><path d="M3 3v17m5-2v2h9v-2m0-8h1m-1 3h1"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
@@ -76,7 +80,7 @@ const ICONS = {
   wifi: '<path d="M5 12.55a11 11 0 0 1 14 0M1.4 9a16 16 0 0 1 21.2 0M8.5 16.4a6 6 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/>',
   gauge: '<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
   sparkles: '<path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9z"/><path d="M19 3v4M17 5h4M5 17v4M3 19h4"/>',
-  wrench: '<path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6 13.6 22l-2.3-2.3a4 4 0 0 0-5-5L2 10.4 10.4 2l2.3 2.3a4 4 0 0 0 2 2z" transform="scale(.9) translate(1.3 1.3)"/>',
+  wrench: '<path d="M21 7a6 6 0 0 1-7.9 7.7l-6.3 6.2a2.7 2.7 0 0 1-3.8-3.8l6.3-6.3A6 6 0 0 1 17 3l-4 4 4 4z"/>',
   package: '<path d="M16.5 9.4 7.5 4.2M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
   rocket: '<path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
@@ -205,14 +209,14 @@ const Tip = {
   show(t, text) {
     if (!t.isConnected) return;
     const el = this.el; el.textContent = text; el.classList.remove('below', 'side');
-    const r = t.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    const r = Zoom.rect(t), w = el.offsetWidth, h = el.offsetHeight;
     const side = t.dataset.tipSide && !t.dataset.tip;
     let x, y;
     if (side) { x = r.right + 12; y = r.top + r.height / 2 - h / 2; el.classList.add('side'); }
     else {
-      x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+      x = Math.min(document.body.clientWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
       y = r.bottom + 10;
-      if (y + h > innerHeight - 8) { y = r.top - h - 10; el.classList.add('below'); }
+      if (y + h > document.body.clientHeight - 8) { y = r.top - h - 10; el.classList.add('below'); }
       el.style.setProperty('--ax', `${r.left + r.width / 2 - x}px`);
     }
     el.style.left = x + 'px'; el.style.top = y + 'px';
@@ -222,25 +226,27 @@ const Tip = {
 };
 
 /* ---------- Seitenleiste, Vollbild, Farbschema */
-function setCollapsed(on) {
+function layoutSidebar() {
+  const narrow = document.body.clientWidth < 860;
+  if (narrow === document.body.classList.contains('narrow')) return;
+  document.body.classList.toggle('narrow', narrow);
+  setCollapsed(narrow || preferredSidebar(), false);
+}
+function preferredSidebar() {
+  try { return localStorage.getItem('cleana-side') === '1'; } catch { return false; }
+}
+function setCollapsed(on, remember = true) {
   document.body.classList.toggle('side-collapsed', on);
+  $('#sideToggle').setAttribute('aria-expanded', String(!on));
+  if (!remember || document.body.classList.contains('narrow')) return;
   try { localStorage.setItem('cleana-side', on ? '1' : '0'); } catch (e) { /* */ }
   setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
 }
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => toast('Vollbild wird hier nicht unterstützt', 'err'));
 }
-function applyTheme(t) {
-  const light = t === 'light';
-  document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  const b = document.getElementById('themeBtn');
-  if (b) { b.innerHTML = icon(light ? 'moon' : 'sun'); b.dataset.tip = light ? 'Dunkles Design einschalten' : 'Helles Design einschalten'; }
-  $$('#themeChips .chip').forEach(c => c.classList.toggle('on', c.dataset.theme === (light ? 'light' : 'dark')));
-}
 function toggleTheme() {
-  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  applyTheme(next);
-  api('/api/settings', { theme: next }).catch(() => {});
+  Appearance.select({theme: document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'});
 }
 
 /* ---------- Eigene Auswahlfelder und Zahlenfelder im App-Design (ersetzen die Standard-Elemente) */
@@ -277,11 +283,11 @@ const Controls = {
     m.className = 'sel-menu';
     m.innerHTML = [...sel.options].map((o, i) => `<div class="sel-opt ${i === sel.selectedIndex ? 'on' : ''}" data-i="${i}">${esc(o.textContent)}${i === sel.selectedIndex ? icon('check') : ''}</div>`).join('');
     document.body.appendChild(m);
-    const r = box.getBoundingClientRect();
+    const r = Zoom.rect(box);
     m.style.minWidth = r.width + 'px';
     const h = m.offsetHeight;
-    m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px';
-    m.style.top = (r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+    m.style.left = Math.max(6, Math.min(r.left, document.body.clientWidth - m.offsetWidth - 8)) + 'px';
+    m.style.top = Math.max(6, r.bottom + h + 8 > document.body.clientHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
     requestAnimationFrame(() => m.classList.add('show'));
     box.classList.add('open');
     this.menu = m; this.openFor = sel; this.box = box;
@@ -340,7 +346,7 @@ const CtxMenu = {
     document.addEventListener('mousedown', e => { if (this.el && !this.el.contains(e.target)) this.close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') this.close(); });
     window.addEventListener('blur', () => this.close());
-    document.addEventListener('scroll', () => this.close(), true);
+    document.addEventListener('scroll', e => { if (e.target !== this.el) this.close(); }, true);
   },
   copyText(t) {
     const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0';
@@ -398,8 +404,8 @@ const CtxMenu = {
       : `<div class="ctx-item ${it.off ? 'off' : ''}" data-i="${i}">${icon(it.icon)}<span>${esc(it.label)}</span>${it.key ? `<kbd>${it.key}</kbd>` : ''}</div>`).join('').replace(/(<div class="ctx-sep"><\/div>)+$/, '');
     document.body.appendChild(m);
     const w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.min(e.clientX, innerWidth - w - 6) + 'px';
-    m.style.top = Math.min(e.clientY, innerHeight - h - 6) + 'px';
+    m.style.left = Math.max(6, Math.min(e.clientX / Zoom.scale(), document.body.clientWidth - w - 6)) + 'px';
+    m.style.top = Math.max(6, Math.min(e.clientY / Zoom.scale(), document.body.clientHeight - h - 6)) + 'px';
     requestAnimationFrame(() => m.classList.add('show'));
     m.addEventListener('mousedown', ev => ev.preventDefault());   // Auswahl/Fokus nicht verlieren
     m.addEventListener('click', ev => {
@@ -463,11 +469,12 @@ async function runJob(startPath, body, { title = 'Aufgabe', onDone, quiet = fals
 
 /* ---------- Diagramm-Engine (Canvas) */
 /* Eine gemeinsame Animationsschleife (60 fps) für alle Live-Diagramme */
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const Anim = {
   items: new Set(), running: false,
   add(x) { this.items.add(x); if (!this.running) { this.running = true; requestAnimationFrame(t => this.loop(t)); } },
   loop(t) {
-    for (const x of this.items) { if (!x.c.isConnected) { this.items.delete(x); continue; } x.frame(t); }
+    for (const x of this.items) { if (!x.c.isConnected) { this.items.delete(x); continue; } if (x.visible) x.frame(t); }
     if (this.items.size) requestAnimationFrame(tt => this.loop(tt)); else this.running = false;
   },
 };
@@ -475,16 +482,31 @@ const Anim = {
 class LineChart {
   constructor(canvas, { series, max = null, unit = v => v, grid = 4, smooth = true, points = 120, mini = false, times = null, timeFmt = null }) {
     this.c = canvas; this.ctx = canvas.getContext('2d');
-    this.series = series; this.max = max; this.unit = unit; this.grid = grid; this.smooth = smooth; this.points = points; this.mini = mini;
+    this.series = chartSeries(canvas, series); this.max = max; this.unit = unit; this.grid = grid; this.smooth = smooth; this.points = points; this.mini = mini;
     this.times = times; this.timeFmt = timeFmt;
     this.data = series.map(() => []);
     this.hover = null;
     this.t0 = 0; this.interval = 1000; this.lastPush = 0; this.dmax = null; this.dirty = true;
     if (!mini) {
-      canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); this.hover = e.clientX - r.left; this.dirty = true; });
+      canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); this.hover = (e.clientX - r.left) / Zoom.scale(); this.dirty = true; });
       canvas.addEventListener('mouseleave', () => { this.hover = null; this.dirty = true; });
     }
-    new ResizeObserver(() => { this.dirty = true; }).observe(canvas);
+    const recolor = () => { this.series = chartSeries(canvas, series); this.dirty = true; };
+    window.addEventListener('appearancechange', recolor);
+    onLeave(() => window.removeEventListener('appearancechange', recolor));
+    const resize = new ResizeObserver(() => { this.dirty = true; });
+    const visibility = new IntersectionObserver(([entry]) => {
+      this.visible = entry.isIntersecting;
+      this.dirty = true;
+    });
+    resize.observe(canvas);
+    visibility.observe(canvas);
+    this.visible = true;
+    onLeave(() => {
+      resize.disconnect();
+      visibility.disconnect();
+      Anim.items.delete(this);
+    });
     Anim.add(this);
   }
   set(arrays) { this.data = arrays.map(a => a.slice(-(this.points + 1))); this.t0 = 0; this.dirty = true; }
@@ -495,23 +517,43 @@ class LineChart {
     values.forEach((v, i) => { this.data[i].push(v); if (this.data[i].length > this.points + 1) this.data[i].shift(); });
     this.dirty = true;
   }
+  setLiveWindow(seconds) {
+    this.points = seconds + 1;
+    const samples = Live.hist.filter(row => row.t >= Live.hist.at(-1).t - seconds);
+    this.liveTimes = samples.map(row => row.t);
+    this.set(this.series.map(s => samples.map(row => row[s.key])));
+    this.dmax = null;
+  }
+  pushLive(sample) {
+    this.liveTimes.push(sample.t);
+    this.push(this.series.map(s => sample[s.key]));
+    if (this.liveTimes.length > this.points + 1) this.liveTimes.shift();
+    while (sample.t - this.liveTimes[0] > this.points) {
+      this.liveTimes.shift();
+      this.data.forEach(row => row.shift());
+    }
+  }
   targetMax() {
     if (this.max != null) return this.max;
     let m = Math.max(1, ...this.data.flat().filter(v => v != null));
-    if (this.mini) return m;
+    if (this.mini) return Math.max(12, m * 1.18);
     const p = Math.pow(10, Math.floor(Math.log10(m)));
     return Math.ceil(m / p * 1.15) * p;
   }
   frame(now) {
-    const tm = this.targetMax();
-    if (this.dmax == null) this.dmax = tm;
+    if (!this.dirty && !this.moving) return;
+    if (this.dirty) this.target = this.targetMax();
+    const tm = this.target;
+    if (this.dmax == null || reducedMotion.matches) this.dmax = tm;
     const maxMoving = Math.abs(this.dmax - tm) > tm * 0.002;
     if (maxMoving) this.dmax += (tm - this.dmax) * 0.12; else this.dmax = tm;
-    const frac = this.t0 ? Math.min(1, (now - this.t0) / this.interval) : 1;
-    if (frac < 1 || maxMoving || this.dirty) { this.draw(frac); this.dirty = false; }
+    const frac = this.t0 && !reducedMotion.matches ? Math.min(1, (now - this.t0) / this.interval) : 1;
+    this.moving = frac < 1 || maxMoving;
+    this.draw(frac);
+    this.dirty = false;
   }
   draw(frac = 1) {
-    const c = this.c, ctx = this.ctx, dpr = window.devicePixelRatio || 1;
+    const c = this.c, ctx = this.ctx, dpr = (window.devicePixelRatio || 1) * Zoom.scale();
     const w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
@@ -525,15 +567,18 @@ class LineChart {
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       for (let i = 0; i <= this.grid; i++) {
         const y = padT + ih - ih * i / this.grid;
-        ctx.strokeStyle = 'rgba(148,163,255,.08)'; ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(130,150,180,.20)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-        ctx.fillStyle = 'rgba(154,163,207,.75)';
+        ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? '#536782' : '#97a5bc';
         ctx.fillText(this.unit(max * i / this.grid), padL - 8, y);
       }
     }
     const n = this.points, step = iw / (n - 1);
-    const off = this.t0 ? step * (1 - frac) : 0;          // neuer Punkt gleitet von rechts herein
-    const X = (i, len) => right - step * (len - 1 - i) + off;
+    // Messintervalle können länger als eine Sekunde sein. Der Zeitmaßstab bleibt fest.
+    const stamps = this.liveTimes;
+    const delta = stamps?.length > 1 ? stamps.at(-1) - stamps.at(-2) : 1;
+    const off = this.t0 ? step * Math.min(delta, 2) * (1 - frac) : 0;
+    const X = (i, len) => right - step * (stamps ? stamps.at(-1) - stamps[i] : len - 1 - i) + off;
     const Y = v => padT + ih - ih * Math.min(1, Math.max(0, (v || 0) / max));
     ctx.save();
     ctx.beginPath(); ctx.rect(padL, 0, iw, h); ctx.clip();
@@ -546,6 +591,10 @@ class LineChart {
       let segStart = -1;
       const closeSeg = (a, b) => { if (b > a) { fill.lineTo(pts[b][0], padT + ih); fill.lineTo(pts[a][0], padT + ih); fill.closePath(); } };
       for (let i = 0; i < pts.length; i++) {
+        if (stamps && segStart >= 0 && stamps[i] - stamps[i-1] > 3) {
+          closeSeg(segStart, i - 1);
+          segStart = -1;
+        }
         if (pts[i][1] == null) { if (segStart >= 0) closeSeg(segStart, i - 1); segStart = -1; continue; }
         if (segStart < 0) { segStart = i; path.moveTo(pts[i][0], pts[i][1]); fill.moveTo(pts[i][0], pts[i][1]); continue; }
         const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
@@ -557,8 +606,7 @@ class LineChart {
       g.addColorStop(0, s.color + (this.mini ? '44' : '55')); g.addColorStop(1, s.color + '00');
       ctx.fillStyle = g; ctx.fill(fill);
       ctx.strokeStyle = s.color; ctx.lineWidth = this.mini ? 1.8 : 2.2;
-      if (!this.mini) { ctx.shadowColor = s.color; ctx.shadowBlur = 10; }
-      ctx.stroke(path); ctx.shadowBlur = 0;
+      ctx.stroke(path);
       // Leuchtpunkt genau am rechten Rand, gleitet auf der Kurve mit
       const [x1, y1] = pts[len - 1], [x0, y0] = pts[len - 2];
       if (y1 == null || y0 == null) return;
@@ -571,8 +619,9 @@ class LineChart {
     });
     ctx.restore();
     if (!this.mini && this.times && this.times.length > 1) {
-      ctx.fillStyle = 'rgba(154,163,207,.75)'; ctx.font = '11px Inter, sans-serif'; ctx.textBaseline = 'alphabetic';
-      const len = this.times.length, ticks = Math.min(6, len);
+      ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? '#536782' : '#97a5bc'; ctx.font = '11px Inter, sans-serif'; ctx.textBaseline = 'alphabetic';
+      const len = this.times.length, ticks = Math.min(6, len, Math.floor(iw / 80));
+      if (ticks < 2) return;
       for (let k = 0; k < ticks; k++) {
         const i = Math.round(k * (len - 1) / (ticks - 1)), x = X(i, len);
         ctx.textAlign = k === 0 ? 'left' : k === ticks - 1 ? 'right' : 'center';
@@ -581,10 +630,11 @@ class LineChart {
     }
     if (!this.mini && this.hover != null && this.hover > padL) {
       const len = this.data[0].length;
-      const k = Math.round((right + off - this.hover) / step), i = len - 1 - k;
+      const k = Math.round((right + off - this.hover) / step);
+      const i = stamps ? stamps.findIndex((t, j) => Math.abs(X(j, len) - this.hover) <= step * .55) : len - 1 - k;
       if (i >= 0 && i < len) {
         const x = X(i, len);
-        ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = 'rgba(140,155,190,.65)'; ctx.setLineDash([3, 4]);
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ih); ctx.stroke(); ctx.setLineDash([]);
         const lines = this.series.map((s, si) => [s, this.data[si][i]]);
         const tl = this.times && this.times[i] ? (this.timeFmt || (t => new Date(t * 1000).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })))(this.times[i]) : null;
@@ -606,14 +656,19 @@ class LineChart {
 
 class BarChart {
   constructor(canvas, { series, unit = v => v, labels = [] }) {
-    this.c = canvas; this.ctx = canvas.getContext('2d'); this.series = series; this.unit = unit; this.labels = labels; this.data = series.map(() => []);
+    this.c = canvas; this.ctx = canvas.getContext('2d'); this.series = chartSeries(canvas, series); this.unit = unit; this.labels = labels; this.data = series.map(() => []);
     this.anim = 0;
-    new ResizeObserver(() => this.draw()).observe(canvas);
+    const resize = new ResizeObserver(() => this.draw());
+    const recolor = () => { this.series = chartSeries(canvas, series); this.draw(); };
+    window.addEventListener('appearancechange', recolor);
+    onLeave(() => window.removeEventListener('appearancechange', recolor));
+    resize.observe(canvas);
+    onLeave(() => resize.disconnect());
   }
   set(labels, arrays) { this.labels = labels; this.data = arrays; this.anim = 0; this.animate(); }
   animate() { this.anim = Math.min(1, this.anim + 0.05); this.draw(); if (this.anim < 1) requestAnimationFrame(() => this.animate()); }
   draw() {
-    const c = this.c, ctx = this.ctx, dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    const c = this.c, ctx = this.ctx, dpr = (window.devicePixelRatio || 1) * Zoom.scale(), w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return;
     c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const padL = 70, padB = 22, padT = 8, iw = w - padL - 6, ih = h - padB - padT;
@@ -621,8 +676,8 @@ class BarChart {
     ctx.font = '11px Inter, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (let i = 0; i <= 4; i++) {
       const y = padT + ih - ih * i / 4;
-      ctx.strokeStyle = 'rgba(148,163,255,.08)'; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w, y); ctx.stroke();
-      ctx.fillStyle = 'rgba(154,163,207,.75)'; ctx.fillText(this.unit(max * i / 4), padL - 8, y);
+      ctx.strokeStyle = 'rgba(130,150,180,.20)'; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w, y); ctx.stroke();
+      ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? '#536782' : '#97a5bc'; ctx.fillText(this.unit(max * i / 4), padL - 8, y);
     }
     const n = this.labels.length; if (!n) return;
     const gw = iw / n, bw = Math.max(2, Math.min(18, gw / (this.series.length + 1)));
@@ -634,7 +689,7 @@ class BarChart {
         const g = ctx.createLinearGradient(0, y, 0, padT + ih); g.addColorStop(0, s.color); g.addColorStop(1, s.color + '44');
         ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, bw - 2, bh, [4, 4, 0, 0]); ctx.fill();
       });
-      if (n <= 16 || i % Math.ceil(n / 12) === 0) { ctx.fillStyle = 'rgba(154,163,207,.75)'; ctx.textAlign = 'center'; ctx.fillText(lb, padL + gw * i + gw / 2, h - 9); }
+      if (n <= 16 || i % Math.ceil(n / 12) === 0) { ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? '#536782' : '#97a5bc'; ctx.textAlign = 'center'; ctx.fillText(lb, padL + gw * i + gw / 2, h - 9); }
     });
   }
 }
@@ -647,41 +702,30 @@ function miniChart(canvas, color, max) {
 /* ---------- Weich laufende Zahlen */
 function tweenNum(el, to, fmt, ms = 900) {
   if (!el) return;
-  if (to == null || isNaN(to)) { el._v = null; el.textContent = fmt(null); return; }
+  cancelAnimationFrame(el._raf);
+  if (to == null || isNaN(to)) { el._v = el._cur = null; el.textContent = fmt(null); return; }
   const from = el._v == null ? to : (el._cur ?? el._v);
   el._v = to;
+  if (from === to || reducedMotion.matches) {
+    el._cur = to;
+    const value = fmt(to);
+    if (el.textContent !== value) el.textContent = value;
+    return;
+  }
   const t0 = performance.now();
-  cancelAnimationFrame(el._raf);
   const step = t => {
     const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 2);
     el._cur = from + (to - from) * e;
-    el.textContent = fmt(el._cur);
+    const value = fmt(el._cur);
+    if (el.textContent !== value) el.textContent = value;
     if (k < 1 && el.isConnected) el._raf = requestAnimationFrame(step);
   };
   el._raf = requestAnimationFrame(step);
 }
 
-/* ---------- Gauges */
-function gaugeHTML(id, label, color) {
-  return `<div class="gauge" id="${id}"><div class="g"><svg viewBox="0 0 100 100">
-    <defs><linearGradient id="${id}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color[0]}"/><stop offset="1" stop-color="${color[1]}"/></linearGradient></defs>
-    <circle cx="50" cy="50" r="40" class="track"/><circle cx="50" cy="50" r="40" class="bar" stroke="url(#${id}-g)"/></svg>
-    <div class="val"><span class="gv">–</span><small class="gu"></small></div></div>
-    <div class="info"><b>${label}</b><span class="g1">&nbsp;</span><span class="g2">&nbsp;</span></div></div>`;
-}
-function setGauge(id, value, max, text, unit, l1, l2) {
-  const el = document.getElementById(id); if (!el) return;
-  const frac = Math.max(0, Math.min(1, (value || 0) / max));
-  el.querySelector('.bar').style.strokeDasharray = `${188.5 * frac} 251.3`;
-  const gv = el.querySelector('.gv');
-  if (typeof text === 'number') tweenNum(gv, text, v => nf0.format(v)); else { gv._v = null; gv.textContent = text; }
-  el.querySelector('.gu').textContent = unit || '';
-  if (l1 != null) el.querySelector('.g1').innerHTML = l1;
-  if (l2 != null) el.querySelector('.g2').innerHTML = l2;
-}
-
 /* ---------- Konfetti nach Erfolgen */
 function confetti() {
+  if (reducedMotion.matches) return;
   const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
   const ctx = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
   const cols = ['#a78bfa', '#22d3ee', '#34d399', '#f472b6', '#fbbf24'];
@@ -694,6 +738,7 @@ function confetti() {
   })();
 }
 function countUp(el, to, fmt, ms = 1200) {
+  if (reducedMotion.matches) { el.textContent = fmt(to); return; }
   const t0 = performance.now();
   (function step(t) { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); })(t0);
 }
@@ -702,23 +747,37 @@ function countUp(el, to, fmt, ms = 1200) {
 const Live = {
   last: null, hist: [], subs: new Set(),
   async start() {
-    try { const d = await api('/api/live?history=1'); this.hist = d.history || []; this.last = d; } catch (e) { /* */ }
-    setTimeout(() => this._loop(), 1000);
+    try {
+      const d = await api('/api/live?history=1');
+      this.hist = d.history || [];
+      this.accept(d);
+    } catch { this.status(false); }
+    setTimeout(() => this.poll(), 1000);
   },
-  _loop() {
-    const loop = async () => {
-      try {
-        const d = await api('/api/live');
-        this.last = d;
-        this.hist.push({ t: d.t, cpu: d.cpu, mem: d.mem, swap: d.swap, rx: d.rx, tx: d.tx, diskR: d.diskR, diskW: d.diskW, cpuTemp: d.cpuTemp, gpuUtil: d.gpu?.util, gpuTemp: d.gpu?.temp });
-        if (this.hist.length > 600) this.hist.shift();
-        tweenNum($('#tbDown'), d.rx, rateF); tweenNum($('#tbUp'), d.tx, rateF);
-        tweenNum($('#tbCpu'), d.cpu, pct); tweenNum($('#tbMem'), d.mem, pct);
-        this.subs.forEach(f => { try { f(d); } catch (e) { console.error(e); } });
-      } catch (e) { /* Server kurz weg */ }
-      setTimeout(loop, 1000);
-    };
-    loop();
+  status(ok) {
+    const state = $('#liveState');
+    if (state.dataset.live === String(ok)) return;
+    state.dataset.live = String(ok);
+    state.textContent = ok ? 'Live' : 'Pausiert';
+    state.dataset.tip = ok ? 'Messwerte werden laufend aktualisiert' : 'Keine aktuellen Messwerte. Cleana versucht es erneut.';
+  },
+  accept(d) {
+    const fresh = d.cpu != null && Date.now() / 1000 - d.t < 6;
+    this.status(fresh);
+    if (!fresh || d.t === this.last?.t) return;
+    this.last = d;
+    if (this.hist.at(-1)?.t !== d.t) {
+      this.hist.push({ t: d.t, cpu: d.cpu, mem: d.mem, swap: d.swap, rx: d.rx, tx: d.tx, diskR: d.diskR, diskW: d.diskW, cpuTemp: d.cpuTemp, gpuUtil: d.gpu?.util, gpuTemp: d.gpu?.temp });
+      if (this.hist.length > 600) this.hist.shift();
+    }
+    tweenNum($('#tbDown'), d.rx, rateF); tweenNum($('#tbUp'), d.tx, rateF);
+    tweenNum($('#tbCpu'), d.cpu, pct); tweenNum($('#tbMem'), d.mem, pct);
+    this.subs.forEach(f => { try { f(d); } catch (e) { console.error(e); } });
+  },
+  async poll() {
+    try { this.accept(await api('/api/live')); }
+    catch { this.status(false); }
+    setTimeout(() => this.poll(), 1000);
   },
   on(f) { this.subs.add(f); return () => this.subs.delete(f); },
   series(key, n = 120) { return this.hist.slice(-n).map(h => h[key]); },
@@ -727,7 +786,7 @@ const Live = {
 /* ---------- Router */
 const NAV = [
   ['Überblick'],
-  ['dashboard', 'Übersicht', 'home', 'Der Gesundheitszustand deines PCs auf einen Blick'],
+  ['dashboard', 'Übersicht', 'grid', 'Systeminformationen werden geladen …'],
   ['performance', 'Leistung', 'activity', 'Live-Auslastung von Prozessor, Speicher, Laufwerken und Grafik'],
   ['history', 'Verlauf', 'clock', 'Langzeitverlauf von Auslastung, Temperaturen und Speicherplatz'],
   ['tips', 'Tipps', 'bulb', 'Vorschläge, berechnet aus den aktuellen Messwerten'],
@@ -761,8 +820,8 @@ function buildNav() {
   const groups = [];
   NAV.forEach(n => { if (n.length === 1) groups.push({ title: n[0], items: [] }); else groups[groups.length - 1].items.push(n); });
   $('#nav').innerHTML = groups.map(g => `<div class="nav-group ${navClosed.has(g.title) ? 'closed' : ''}" data-group="${esc(g.title)}">
-      <button class="sect" data-toggle-group="${esc(g.title)}" title="Bereich ${esc(g.title)} auf-/zuklappen"><span>${g.title}</span><span class="badge grp-badge" hidden></span>${icon('chev', 'sect-chev')}</button>
-      <div class="nav-items"><div class="nav-inner">${g.items.map(n => `<a data-page="${n[0]}" data-tip-side="${esc(n[1])}">${icon(n[2])}<span>${n[1]}</span><span class="badge" id="nb-${n[0]}" hidden></span></a>`).join('')}</div></div>
+      <button class="sect" aria-expanded="${!navClosed.has(g.title)}" data-toggle-group="${esc(g.title)}" title="Bereich ${esc(g.title)} auf-/zuklappen"><span>${g.title}</span><span class="badge grp-badge" hidden></span>${icon('chev', 'sect-chev')}</button>
+      <div class="nav-items"><div class="nav-inner">${g.items.map(n => `<a href="#${n[0]}" aria-label="${esc(n[1])}" data-page="${n[0]}" data-tip-side="${esc(n[1])}">${icon(n[2])}<span>${n[1]}</span><span class="badge" id="nb-${n[0]}" hidden></span></a>`).join('')}</div></div>
     </div>`).join('');
   $('#nav').onclick = e => {
     const t = e.target.closest('[data-toggle-group]');
@@ -770,11 +829,12 @@ function buildNav() {
       if (document.body.classList.contains('side-collapsed')) return;
       const grp = t.closest('.nav-group'), name = t.dataset.toggleGroup;
       grp.classList.toggle('closed');
+      t.setAttribute('aria-expanded', String(!grp.classList.contains('closed')));
       grp.classList.contains('closed') ? navClosed.add(name) : navClosed.delete(name);
       saveNavClosed();
       return;
     }
-    const a = e.target.closest('a[data-page]'); if (a) go(a.dataset.page);
+    const a = e.target.closest('a[data-page]'); if (a) { e.preventDefault(); go(a.dataset.page); }
   };
 }
 function updateGroupBadges() {
@@ -794,13 +854,23 @@ function go(page, arg) {
   const n = NAV.find(x => x[0] === page) || NAV[1];
   cleanup.forEach(f => f()); cleanup = [];
   current = n[0];
-  $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.page === current));
+  document.body.dataset.page = current;
+  if (document.body.classList.contains('narrow')) setCollapsed(true, false);
+  $$('#nav a').forEach(a => {
+    const active = a.dataset.page === current;
+    a.classList.toggle('active', active);
+    if (active) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
   const ag = document.querySelector(`#nav a[data-page="${current}"]`)?.closest('.nav-group');
-  if (ag && ag.classList.contains('closed')) { ag.classList.remove('closed'); navClosed.delete(ag.dataset.group); saveNavClosed(); }
+  if (ag && ag.classList.contains('closed')) { ag.classList.remove('closed'); $('.sect', ag).setAttribute('aria-expanded', 'true'); navClosed.delete(ag.dataset.group); saveNavClosed(); }
+  const activeLink = $('#nav a.active');
+  if (current === 'dashboard') $('#nav').scrollTop = 0;
+  else activeLink?.scrollIntoView({block: 'nearest', inline: 'nearest'});
   $('#pageTitle').textContent = n[1];
   $('#pageSub').textContent = n[3];
   const v = $('#view');
-  v.scrollTop = 0;
+  v.scrollTo({top: 0, left: 0, behavior: 'instant'});
   v.innerHTML = '';
   v.onclick = v.oninput = v.onchange = null;   // Empfänger der vorigen Seite entfernen
   history.replaceState(null, '', `?token=${TOKEN}#${current}`);
@@ -810,23 +880,42 @@ const onLeave = f => cleanup.push(f);
 const every = (ms, f) => { f(); const t = setInterval(f, ms); onLeave(() => clearInterval(t)); };
 
 /* ---------- Gesundheit in der Seitenleiste */
-async function refreshMini() {
+let overviewRequest, overviewTimer;
+function refreshMini() {
+  if (!overviewRequest) overviewRequest = loadOverview().finally(() => { overviewRequest = null; });
+  return overviewRequest;
+}
+
+async function loadOverview() {
+  clearTimeout(overviewTimer);
+  let delay = 30000;
   try {
     const o = await api('/api/overview');
     const s = o.health.score;
     $('#miniScore').textContent = o.pending ? '…' : s + ' / 100';
     $('#miniLabel').textContent = o.pending ? 'wird geprüft' : o.health.label;
-    if (o.pending) setTimeout(refreshMini, 5000);
+    if (o.pending) delay = 5000;
     const bar = $('#miniBar');
-    bar.style.strokeDashoffset = 94.25 * (1 - s / 100);
+    bar.style.strokeDashoffset = 94.25 * (o.pending ? 1 : 1 - s / 100);
     bar.style.stroke = s >= 90 ? 'var(--green)' : s >= 75 ? 'var(--cyan)' : s >= 55 ? 'var(--amber)' : 'var(--red)';
     const warn = o.tips.filter(t => t.level === 'crit' || t.level === 'warn').length;
     setBadge('tips', warn ? String(warn) : '', warn ? 'amber' : '');
     const ups = o.insights.updates || 0;
     const rec = (o.insights.repairs || []).length;
     setBadge('repair', ups + rec ? String(ups + rec) : '', 'cyan');
+    if (current === 'dashboard') renderOverview(o);
     return o;
-  } catch (e) { return null; }
+  } catch (error) {
+    console.error(error);
+    delay = 5000;
+    $('#miniLabel').textContent = 'Keine Daten';
+    $('#miniScore').textContent = '–';
+    $('#miniBar').style.strokeDashoffset = 94.25;
+    if (current === 'dashboard') overviewUnavailable();
+    return null;
+  } finally {
+    overviewTimer = setTimeout(refreshMini, delay);
+  }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -845,10 +934,14 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     }
   }).observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('scroll', () => Controls.close(), true);
+  window.addEventListener('scroll', e => { if (e.target !== Controls.menu) Controls.close(); }, true);
   $('#themeBtn').onclick = toggleTheme;
-  applyTheme(document.documentElement.dataset.theme);
-  try { if (localStorage.getItem('cleana-side') === '1') document.body.classList.add('side-collapsed'); } catch (e) { /* */ }
+  Appearance.apply();
+  setCollapsed(preferredSidebar(), false);
+  new ResizeObserver(layoutSidebar).observe(document.body);
+  $('.main').addEventListener('pointerdown', () => {
+    if (document.body.classList.contains('narrow')) setCollapsed(true, false);
+  });
   $('#sideToggle').innerHTML = icon('chev');
   $('#sideToggle').style.transform = 'scaleX(-1)';
   $('#sideToggle').onclick = () => setCollapsed(!document.body.classList.contains('side-collapsed'));
@@ -865,7 +958,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'F5') { e.preventDefault(); go(current); }
     if (e.ctrlKey && e.key.toLowerCase() === 'b') { e.preventDefault(); setCollapsed(!document.body.classList.contains('side-collapsed')); }
   });
-  api('/api/settings').then(st => applyTheme(st.theme)).catch(() => {});
+  const prefs = api('/api/settings').catch(() => ({})).then(st => {
+    Appearance.init(st);
+    Zoom.init(st.zoomPercent);
+  });
   $('#modalClose').innerHTML = icon('x');
   $('#modalClose').onclick = () => Modal.close();
   $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') Modal.close(); });
@@ -873,12 +969,20 @@ window.addEventListener('DOMContentLoaded', () => {
   $('#refreshBtn').innerHTML = icon('refresh');
   $('#refreshBtn').onclick = async () => {
     const b = $('#refreshBtn'); b.classList.add('spin');
-    await api('/api/refresh', {});
-    setTimeout(() => { b.classList.remove('spin'); go(current); refreshMini(); }, 900);
+    const page = current;
+    b.disabled = true;
+    try {
+      await api('/api/refresh', {});
+      await new Promise(resolve => setTimeout(resolve, 900));
+      if (page === current && page !== 'dashboard') go(page);
+      await refreshMini();
+    } catch { toast('Aktualisierung fehlgeschlagen', 'err'); }
+    finally { b.classList.remove('spin'); b.disabled = false; }
   };
   $('#miniHealth').onclick = () => go('dashboard');
-  refreshMini();
-  setInterval(refreshMini, 30000);
-  Live.start().finally(() => go((location.hash || '#dashboard').slice(1)));
+  Promise.all([prefs, Live.start()]).then(() => {
+    go((location.hash || '#dashboard').slice(1));
+    if (current !== 'dashboard') refreshMini();
+  });
   window.addEventListener('hashchange', () => { const p = location.hash.slice(1); if (p && p !== current) go(p); });
 });

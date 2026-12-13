@@ -386,13 +386,13 @@ Pages.settings = async v => {
   const [st, ev] = await Promise.all([api('/api/settings'), api('/api/events')]);
   if (current !== 'settings') return;
   const n = st.notify, sp = st.speedtest, m = st.maintenance;
-  const tog = (path, on) => `<button class="toggle ${on ? 'on' : ''}" data-set="${path}"></button>`;
+  const tog = (path, on) => `<button role="switch" aria-checked="${!!on}" class="toggle ${on ? 'on' : ''}" data-set="${path}"></button>`;
   const rng = (path, val, min, max, stp, unit) => `<div class="range"><input type="range" min="${min}" max="${max}" step="${stp}" value="${val}" data-set="${path}" data-num><output>${val} ${unit}</output></div>`;
   const num = (path, val, unit) => `<div class="row" style="gap:8px"><input class="field" type="number" min="0" value="${val}" data-set="${path}" data-num><span class="muted">${unit}</span></div>`;
   const row = (ttl, desc, ctrl) => `<div class="setting"><div class="grow"><div class="ttl">${ttl}</div><div class="desc">${desc}</div></div>${ctrl}</div>`;
   const lvl = { crit: 'red', warn: 'amber', info: 'cyan' };
   v.innerHTML = `
-  <div class="grid g2">
+  <div class="grid g2 settings-grid">
     <div class="card"><h3>${icon('bell')} Benachrichtigungen</h3>
       ${row('Benachrichtigungen anzeigen', 'Meldungen erscheinen oben rechts auf dem Bildschirm – auch wenn das Fenster geschlossen ist.', tog('notify.enabled', n.enabled))}
       ${row('Laufwerk fast voll', 'Warnen ab dieser Belegung.', rng('notify.diskPct', n.diskPct, 70, 99, 1, '%'))}
@@ -407,6 +407,14 @@ Pages.settings = async v => {
       ${row('Wiederholung frühestens nach', 'Gleiche Meldung nicht öfter als alle:', rng('notify.cooldownMin', n.cooldownMin, 10, 720, 10, 'Min'))}
     </div>
     <div>
+      <div class="card"><h3>${icon('eye')} Darstellung</h3>
+        ${Appearance.controls()}
+        <div class="setting zoom-setting"><div><div class="ttl">Ansichtsgröße</div>
+          <div class="desc">Strg + Plus oder Minus für 70–150 %. Strg + 0 setzt die Größe zurück.</div></div>
+          ${Zoom.controls()}</div>
+        ${row('Seitenleiste', 'Ein- und ausklappen – auch mit Strg+B.', `<button class="btn sm" id="sideBtn">Umschalten</button>`)}
+        ${row('Vollbild', 'Auch mit F11.', `<button class="btn sm" id="fullBtn2">Vollbild</button>`)}
+      </div>
       <div class="card"><h3>${icon('monitor')} Symbol neben der Uhr</h3>
         ${row('Symbol anzeigen', 'Cleana zeigt neben der Uhr ein Symbol mit Gesundheitswert und Schnellzugriff. Wirkt nach dem nächsten Start von Cleana.', tog('tray.enabled', st.tray.enabled))}
         ${row('Beim Schließen weiterlaufen', 'Das Fenster verschwindet beim Schließen ins Symbol, der Wächter arbeitet weiter. „Beenden“ im Symbol-Menü schließt Cleana ganz.', tog('tray.closeToTray', st.tray.closeToTray))}
@@ -436,11 +444,6 @@ Pages.settings = async v => {
         ${row('Vor riskanten Aktionen sichern', 'Vor Updates, Paket-Reparaturen und Deinstallationen automatisch einen Timeshift-Wiederherstellungspunkt anlegen (dauert je nach System einige Minuten).', tog('timeshift.beforeRisky', st.timeshift.beforeRisky))}
         <div class="row" style="margin-top:10px"><button class="btn sm" id="tsNow">${icon('shield')} Jetzt Wiederherstellungspunkt anlegen</button></div>
       </div>
-      <div class="card"><h3>${icon('eye')} Darstellung</h3>
-        ${row('Farbschema', 'Dunkel oder hell.', `<div class="chips" id="themeChips"><button class="chip ${st.theme !== 'light' ? 'on' : ''}" data-theme="dark">Dunkel</button><button class="chip ${st.theme === 'light' ? 'on' : ''}" data-theme="light">Hell</button></div>`)}
-        ${row('Seitenleiste', 'Ein- und ausklappen – auch mit Strg+B.', `<button class="btn sm" id="sideBtn">Umschalten</button>`)}
-        ${row('Vollbild', 'Auch mit F11.', `<button class="btn sm" id="fullBtn2">Vollbild</button>`)}
-      </div>
       <div class="card"><h3>${icon('pdf')} Gesundheitsbericht</h3><p class="sub">Ein schön gestalteter Bericht mit allen Werten als PDF – zum Archivieren oder Weitergeben. Er wird im Ordner „Dokumente“ gespeichert.</p>
         <button class="btn primary" id="repBtn">${icon('pdf')} Bericht als PDF erstellen</button></div>
     </div>
@@ -448,6 +451,14 @@ Pages.settings = async v => {
   <div class="card"><h3>${icon('bell')} Meldungen des Wächters <span class="right">${ev.length} Einträge <button class="btn sm" id="evClear">Leeren</button></span></h3>
     ${ev.length ? `<div class="list">${ev.slice(0, 200).map(e => `<div class="li"><span class="badge ${lvl[e.level] || 'gray'}">${{ crit: 'Kritisch', warn: 'Warnung', info: 'Info' }[e.level] || e.level}</span><div class="grow"><div class="ttl">${esc(e.title)}</div><div class="desc">${esc(e.text)}</div></div><span class="dim num" style="white-space:nowrap">${dt(e.t)}</span></div>`).join('')}</div>`
     : `<div class="empty" style="padding:20px">${icon('check')}<div>Noch keine Meldungen.</div></div>`}</div>`;
+  Zoom.render();
+  Appearance.sync();
+  const fillRange = input => input.style.setProperty('--progress', (input.value - input.min) * 100 / (input.max - input.min) + '%');
+  $$('.range input', v).forEach(fillRange);
+  $$('.setting', v).forEach(setting => {
+    const control = $('input, .toggle', setting);
+    if (control) control.setAttribute('aria-label', $('.ttl', setting).textContent);
+  });
   let saveT = null;
   const save = (path, value) => {
     const patch = {}; let o = patch; const ks = path.split('.');
@@ -457,9 +468,11 @@ Pages.settings = async v => {
   };
   v.onclick = async e => {
     const t = e.target.closest('.toggle[data-set]');
-    if (t) { const on = !t.classList.contains('on'); t.classList.toggle('on', on); save(t.dataset.set, on); return; }
-    const th = e.target.closest('#themeChips [data-theme]');
-    if (th) { applyTheme(th.dataset.theme); save('theme', th.dataset.theme); return; }
+    if (t) { const on = !t.classList.contains('on'); t.classList.toggle('on', on); t.setAttribute('aria-checked', String(on)); save(t.dataset.set, on); return; }
+    const mode = e.target.closest('#themeChips button');
+    if (mode) { Appearance.select({theme: mode.dataset.mode}); return; }
+    const world = e.target.closest('#worldChoices button');
+    if (world) { Appearance.select({world: world.dataset.choice}); return; }
     if (e.target.closest('#sideBtn')) { setCollapsed(!document.body.classList.contains('side-collapsed')); return; }
     if (e.target.closest('#fullBtn2')) { toggleFullscreen(); return; }
     if (e.target.closest('#repBtn')) { runJob('/api/report', {}, { title: 'Gesundheitsbericht erstellen' }); return; }
@@ -469,7 +482,7 @@ Pages.settings = async v => {
   };
   v.oninput = e => {
     const r = e.target.closest('input[type=range][data-set]');
-    if (r) { const o = r.nextElementSibling; o.textContent = o.textContent.replace(/^[\d.]+/, r.value); }
+    if (r) { fillRange(r); const o = r.nextElementSibling; o.textContent = o.textContent.replace(/^[\d.]+/, r.value); }
   };
   v.onchange = e => {
     const x = e.target.closest('[data-set]:not(.toggle)');

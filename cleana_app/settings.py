@@ -14,6 +14,8 @@ DEFAULTS = {
     "timeshift": {"beforeRisky": False},
     "fanNames": {},
     "theme": "dark",
+    "world": "polar",
+    "zoomPercent": 100,
     "bootDisabled": [],
     "ignoredServices": [],
 }
@@ -32,29 +34,39 @@ def _merge(base, over):
     return out
 
 
-def get():
+def zoom_percent(value):
+    return value if type(value) is int and 70 <= value <= 150 else 100
+
+
+def _current():
+    """Nur unter _lock verwenden. Der Cache selbst bleibt intern."""
     global _cache
+    if _cache is None:
+        _cache = _merge(DEFAULTS, load_json("settings.json", {}))
+        _cache["zoomPercent"] = zoom_percent(_cache["zoomPercent"])
+    return _cache
+
+
+def get():
     with _lock:
-        if _cache is None:
-            _cache = _merge(DEFAULTS, load_json("settings.json", {}))
-        return copy.deepcopy(_cache)
+        return copy.deepcopy(_current())
 
 
 def update(patch):
     """Teil-Update (verschachtelt) speichern und neuen Stand liefern."""
     global _cache
-    cur = get()
-    new = _merge(cur, patch)
     with _lock:
-        _cache = new
+        new = _merge(_current(), patch)
+        new["zoomPercent"] = zoom_percent(new["zoomPercent"])
         save_json("settings.json", new)
-    return copy.deepcopy(new)
+        _cache = new
+        return copy.deepcopy(new)
 
 
 def replace(key, value):
     """Einen ganzen Schlüssel ersetzen (z. B. Listen oder Namens-Tabellen)."""
     global _cache
-    get()
     with _lock:
-        _cache[key] = copy.deepcopy(value)
-        save_json("settings.json", _cache)
+        new = {**_current(), key: copy.deepcopy(value)}
+        save_json("settings.json", new)
+        _cache = new

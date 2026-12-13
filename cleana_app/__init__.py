@@ -1,2 +1,2 @@
-"""Cleana – PC-Gesundheit, Bereinigung, Reparatur und Netzwerk für Linux."""
-__version__ = "1.1.0"
+"""Cleana – PC-Gesundheit, Bereinigung, Reparatur und Netzwerk für Linux, Windows und macOS."""
+__version__ = "2.0.0"

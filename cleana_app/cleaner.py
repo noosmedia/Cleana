@@ -5,7 +5,7 @@ import re
 import shutil
 import time
 
-from .util import HOME, dir_size, run, run_root
+from .util import HOME, dir_size, disk_bytes, run, run_root, uid
 
 C = HOME / ".cache"
 
@@ -76,7 +76,7 @@ def scan():
     cats.append({"id": "thumbs", "title": "Vorschaubilder", "icon": "image", "root": False,
                  "desc": "Miniaturansichten der Dateiverwaltung. Werden beim Öffnen neu erzeugt.",
                  "items": [_item("thumbs", "Vorschaubilder", [C / "thumbnails"], "~/.cache/thumbnails")]})
-    trash = [HOME / ".local" / "share" / "Trash"] + [p for p in glob.glob("/media/*/*/.Trash-" + str(os.getuid()))]
+    trash = [HOME / ".local" / "share" / "Trash"] + [p for p in glob.glob("/media/*/*/.Trash-" + str(uid()))]
     cats.append({"id": "trash", "title": "Papierkorb", "icon": "trash", "root": False,
                  "desc": "Gelöschte Dateien im Papierkorb (auch auf eingehängten Laufwerken). Endgültig!",
                  "items": [_item("trash", "Papierkorb", trash, "Inhalt wird endgültig gelöscht", safe=False)]})
@@ -97,7 +97,7 @@ def scan():
     tmp_items = []
     tmp_size = tmp_count = 0
     cutoff = time.time() - 2 * 86400
-    uid = os.getuid()
+    uid = uid()
     tmp_paths = []
     try:
         for e in os.scandir("/tmp"):
@@ -107,7 +107,7 @@ def scan():
                     if e.is_dir(follow_symlinks=False):
                         s, c = dir_size(e.path, 1)
                     else:
-                        s, c = st.st_blocks * 512, 1
+                        s, c = disk_bytes(st), 1
                     tmp_size += s
                     tmp_count += c
                     tmp_paths.append(e.path)
@@ -164,7 +164,7 @@ def scan():
 
 def _fsize(p):
     try:
-        return os.lstat(p).st_blocks * 512
+        return disk_bytes(os.lstat(p))
     except OSError:
         return 0
 
@@ -177,7 +177,7 @@ def _old_size(base, days):
             try:
                 st = os.lstat(os.path.join(root, f))
                 if st.st_mtime < cutoff:
-                    tot += st.st_blocks * 512
+                    tot += disk_bytes(st)
             except OSError:
                 pass
     return tot
@@ -224,14 +224,14 @@ def _clear(path, job):
                     shutil.rmtree(e.path, ignore_errors=True)
                     freed += s
                 else:
-                    s = e.stat(follow_symlinks=False).st_blocks * 512
+                    s = disk_bytes(e.stat(follow_symlinks=False))
                     os.remove(e.path)
                     freed += s
             except Exception as ex:
                 job.line(f"  übersprungen: {e.path} ({ex.__class__.__name__})")
     else:
         try:
-            freed = os.lstat(p).st_blocks * 512
+            freed = disk_bytes(os.lstat(p))
             os.remove(p)
         except Exception as ex:
             job.line(f"  übersprungen: {p} ({ex})")

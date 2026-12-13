@@ -10,7 +10,7 @@ from urllib.parse import unquote
 import psutil
 
 from . import network, settings
-from .util import APP_DIR, HOME, dir_size, load_json, save_json
+from .util import APP_DIR, HOME, dir_size, load_json, save_json, uid
 
 ICON = str(APP_DIR.parent / "assets" / "cleana.svg")
 
@@ -282,7 +282,7 @@ class Guardian:
             for e in os.scandir("/tmp"):
                 try:
                     st = e.stat(follow_symlinks=False)
-                    if st.st_uid == os.getuid() and st.st_mtime < cutoff and not e.name.startswith(("ssh-", ".X", "systemd-", "claude-")):
+                    if st.st_uid == uid() and st.st_mtime < cutoff and not e.name.startswith(("ssh-", ".X", "systemd-", "claude-")):
                         if e.is_dir(follow_symlinks=False):
                             s, _ = dir_size(e.path, 1)
                             shutil.rmtree(e.path, ignore_errors=True)
@@ -302,7 +302,7 @@ def _empty_trash_older(days):
     """Papierkorb-Einträge löschen, die vor mehr als `days` Tagen gelöscht wurden."""
     freed = 0
     cutoff = time.time() - days * 86400
-    trash_dirs = [str(HOME / ".local/share/Trash")] + glob.glob(f"/media/*/*/.Trash-{os.getuid()}")
+    trash_dirs = [str(HOME / ".local/share/Trash")] + glob.glob(f"/media/*/*/.Trash-{uid()}")
     for t in trash_dirs:
         info = os.path.join(t, "info")
         files = os.path.join(t, "files")

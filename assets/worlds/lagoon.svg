@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 260">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#085882"/><stop offset=".48" stop-color="#36c6c5"/><stop offset=".65" stop-color="#aff5d9"/></linearGradient>
+    <radialGradient id="mist"><stop stop-color="#fffdd5" stop-opacity=".85"/><stop offset="1" stop-color="#aeffed" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sea" x2=".24" y2="1"><stop stop-color="#9bf2df"/><stop offset=".55" stop-color="#19b7ba"/><stop offset="1" stop-color="#036484"/></linearGradient>
+    <path id="gull" d="M-12 0Q-5-1 0 5Q3-3 12-4" fill="none" stroke="#0c536d" stroke-width="2" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H640V260H0Z"/>
+  <ellipse fill="url(#mist)" cx="380" cy="122" rx="215" ry="155"/>
+  <circle cx="380" cy="107" r="44" fill="#ffffdd"/>
+  <path d="M0 91Q138 53 198 122T335 155L0 168ZM402 153Q437 136 470 142T543 116T640 96V170Z" fill="#3ba2a8"/>
+  <path d="M0 86Q96 100 113 113L159 134Q226 134 268 159H0ZM640 49L601 68L582 110L544 111L510 146L458 157H640Z" fill="#0b6d84"/>
+  <path d="M640 86L608 113L589 139L544 145L519 158H640Z" fill="#055069"/>
+  <path d="M0 157H640V260H0Z" fill="url(#sea)"/>
+  <path d="M326 159H423L383 163L404 166L338 170L396 174L316 182L377 183L358 187L395 190L313 193L379 198L277 210L365 204L341 202L422 194L389 188L419 184L383 181L438 177L403 173L430 170L414 165L452 162Z" fill="#f3ffdb" opacity=".82"/>
+  <path d="M0 207Q132 192 221 221T447 223T640 204V260H0Z" fill="#047f9b" opacity=".77"/>
+  <path d="M0 195Q74 165 228 214T505 210T640 196" stroke="#acf9e5" fill="none" stroke-width="2"/>
+  <path d="M230 260Q358 206 481 229T640 217V260Z" fill="#064e70"/>
+  <path d="M255 167H297M236 175H255M460 176H537M502 184H575M370 212H409M283 190H303M391 221H426" fill="none" stroke="#dbfff9" stroke-linecap="round" opacity=".8"/>
+  <g transform="translate(460 177)">
+    <path fill="#fffdf3" d="M-2-75Q-11-34-37-8H-2ZM2-58V-8H27Z"/>
+    <path fill="#0c3756" d="M-43-4H35L26 4H-34Z"/>
+    <path fill="#146b80" d="M-30 6H30L3 10H15L-11 13L7 9Z"/>
+  </g>
+  <use xlink:href="#gull" transform="translate(280 86) rotate(9)"/><use xlink:href="#gull" transform="translate(309 65) scale(.6)"/><use xlink:href="#gull" transform="translate(271 56) scale(.45)"/>
+</svg>

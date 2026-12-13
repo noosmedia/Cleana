@@ -6,31 +6,30 @@
 <title>Cleana</title>
 <link rel="icon" href="/assets/cleana.svg">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/dashboard.css">
+<link rel="stylesheet" href="/worlds.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<div class="grain" aria-hidden="true"></div>
-
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
       <img src="/assets/cleana.svg" alt="">
-      <div><b>Cleana</b><small>PC-Gesundheit</small></div>
-      <button class="side-toggle" id="sideToggle" title="Seitenleiste ein-/ausklappen (Strg+B)"></button>
+      <div><b>Cleana</b></div>
+      <button class="side-toggle" id="sideToggle" aria-label="Seitenleiste umschalten" data-tip="Seitenleiste umschalten (Strg+B)"></button>
     </div>
-    <nav id="nav"></nav>
+    <nav id="nav" aria-label="Seiten"></nav>
     <div class="side-foot">
-      <div class="mini-health" id="miniHealth">
+      <button class="mini-health" id="miniHealth" aria-label="Zur Gesundheitsübersicht">
         <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="track"/><circle cx="18" cy="18" r="15" class="bar" id="miniBar"/></svg>
         <div><b id="miniScore">–</b><small id="miniLabel">wird geprüft</small></div>
-      </div>
+      </button>
     </div>
   </aside>
 
   <main class="main">
     <header class="topbar">
-      <div>
-        <h1 id="pageTitle">Übersicht</h1>
+      <div class="page-heading">
+        <div class="heading-line"><h1 id="pageTitle">Übersicht</h1><span id="liveState" role="status">Verbinde …</span></div>
         <p id="pageSub" class="muted"></p>
       </div>
       <div class="top-live">
@@ -38,9 +37,14 @@
         <span class="pill pill-rate"><i class="dot up"></i><span id="tbUp">0 B/s</span></span>
         <span class="pill pill-pct"><span class="lbl">CPU</span><span id="tbCpu">0 %</span></span>
         <span class="pill pill-pct"><span class="lbl">RAM</span><span id="tbMem">0 %</span></span>
-        <button class="icon-btn" id="refreshBtn" title="Alles neu einlesen"></button>
-        <button class="icon-btn" id="themeBtn" title="Helles Design einschalten"></button>
-        <button class="icon-btn" id="fullBtn" title="Vollbild (F11)"></button>
+        <div id="zoomControl" role="group" aria-label="Ansichtsgröße">
+          <button data-zoom="minus" aria-label="Verkleinern" data-tip="Verkleinern (Strg+−)"></button>
+          <button data-zoom="100" aria-label="Standardgröße wiederherstellen" data-tip="Auf 100 % zurücksetzen (Strg+0)" id="zoomValue">100 %</button>
+          <button data-zoom="plus" aria-label="Vergrößern" data-tip="Vergrößern (Strg++)"></button>
+        </div>
+        <button class="icon-btn" id="refreshBtn" aria-label="Alles neu einlesen" data-tip="Alles neu einlesen"></button>
+        <button class="icon-btn" id="themeBtn" aria-label="Farbschema umschalten"></button>
+        <button class="icon-btn" id="fullBtn" aria-label="Vollbild umschalten" data-tip="Vollbild (F11)"></button>
       </div>
     </header>
     <section id="view" class="view"></section>
@@ -54,10 +58,13 @@
     <footer id="modalFoot"></footer>
   </div>
 </div>
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="/app.js"></script>
+<script src="/zoom.js"></script>
+<script src="/worlds.js"></script>
 <script src="/pages.js"></script>
+<script src="/dashboard.js"></script>
 <script src="/pages2.js"></script>
 <script src="/pages3.js"></script>
 </body>

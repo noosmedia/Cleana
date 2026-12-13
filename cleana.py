@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cleana starten.
 
-    ./cleana.py            eigenes App-Fenster (GTK/WebKit) mit Symbol neben der Uhr
+    ./cleana.py            eigenes App-Fenster (Linux: GTK/WebKit, Windows: WebView2, macOS: WebKit)
     ./cleana.py --tray     nur im Hintergrund starten (Symbol neben der Uhr, Fenster bei Klick)
     ./cleana.py --browser  in Chrome/Chromium als App-Fenster öffnen
     ./cleana.py --server   nur Server starten und Adresse ausgeben
@@ -14,9 +14,14 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+sys.path.insert(0, str(BASE))
+# Mitgelieferte Bibliotheken (AppImage) nur als Rückfall hinter den Systempaketen
+_VENDOR = BASE / "vendor"
+if _VENDOR.is_dir():
+    sys.path.append(str(_VENDOR))
 
-ICON = str(Path(__file__).resolve().parent / "assets" / "cleana.svg")
+ICON = str(BASE / "assets" / "cleana.svg")
 
 
 def open_browser(url):
@@ -74,7 +79,20 @@ def run_gtk(start_hidden):
         ws.set_enable_fullscreen(True)
         ws.set_javascript_can_access_clipboard(True)
         view = WebKit2.WebView.new_with_settings(ws)
-        view.set_background_color(Gdk.RGBA(0.04, 0.05, 0.1, 1))
+        prefs = settings.get()
+        view.set_zoom_level(prefs["zoomPercent"] / 100)
+        manager = view.get_user_content_manager()
+
+        def on_zoom(_manager, result):
+            value = result.get_js_value()
+            if value.is_number():
+                view.set_zoom_level(settings.zoom_percent(value.to_int32()) / 100)
+
+        manager.connect("script-message-received::cleanaZoom", on_zoom)
+        manager.register_script_message_handler("cleanaZoom")
+        background = Gdk.RGBA()
+        background.parse("#f4f6fb" if prefs["theme"] == "light" else "#0a0e18")
+        view.set_background_color(background)
 
         def on_policy(v, decision, dtype):
             if dtype == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
@@ -171,7 +189,27 @@ def run_gtk(start_hidden):
     return app.run([sys.argv[0]])
 
 
+def run_webview(start_hidden):
+    """App-Fenster über pywebview (Windows: Edge WebView2, macOS: WebKit)."""
+    import webview
+    from cleana_app import server, settings
+    from cleana_app.util import DATA_DIR
+    srv, url = server.start(0)
+    prefs = settings.get()
+    webview.create_window("Cleana", url, width=1440, height=920, min_size=(900, 620),
+                          background_color="#f4f6fb" if prefs["theme"] == "light" else "#0a0e18",
+                          text_select=True)
+    webview.start(debug="--dev" in sys.argv, private_mode=False, storage_path=str(DATA_DIR / "webview"))
+    return 0
+
+
 def main():
+    if sys.stderr is None or sys.stdout is None:
+        # gebautes Windows-Programm ohne Konsole: Meldungen in eine Logdatei schreiben
+        from cleana_app.util import DATA_DIR
+        log = open(DATA_DIR / "cleana.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stdout or log
+        sys.stderr = sys.stderr or log
     ap = argparse.ArgumentParser(description="Cleana – PC-Gesundheit")
     ap.add_argument("--browser", action="store_true")
     ap.add_argument("--server", action="store_true")
@@ -191,14 +229,19 @@ def main():
                 return
         open_browser(url)
         return
+    from cleana_app.util import IS_LINUX
+    if IS_LINUX:
+        try:
+            sys.exit(run_gtk(a.tray))
+        except (ImportError, ValueError) as ex:
+            print(f"GTK/WebKit nicht verfügbar ({ex}) – versuche pywebview.", file=sys.stderr)
     try:
-        sys.exit(run_gtk(a.tray))
-    except (ImportError, ValueError) as ex:
-        print(f"GTK/WebKit nicht verfügbar ({ex}) – öffne im Browser.", file=sys.stderr)
-        from cleana_app import server
-        srv, url = server.start(a.port)
-        open_browser(url)
-
+        sys.exit(run_webview(a.tray))
+    except ImportError as ex:
+        print(f"pywebview nicht verfügbar ({ex}) – öffne im Browser.", file=sys.stderr)
+    from cleana_app import server
+    srv, url = server.start(a.port)
+    open_browser(url)
 
 if __name__ == "__main__":
     main()

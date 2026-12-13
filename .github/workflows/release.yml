@@ -1,0 +1,185 @@
+name: Bauen und veröffentlichen
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  linux:
+    name: Linux (deb + AppImage)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abhängigkeiten
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q python3-psutil fakeroot
+      - name: Tests und Rauchtest (Quellcode)
+        run: |
+          python3 -m unittest discover -s tests
+          python3 tests/smoke_api.py
+      - name: deb bauen
+        run: packaging/build_deb.sh
+      - name: AppImage bauen
+        run: packaging/build_appimage.sh
+      - name: deb installieren und prüfen
+        run: |
+          sudo apt-get install -y -q ./dist/cleana_*_all.deb
+          cleana --server > url.txt 2> err.txt &
+          for i in $(seq 1 30); do [ -s url.txt ] && break; sleep 1; done
+          python3 tests/smoke_api.py --url "$(head -1 url.txt)"
+      - name: AppImage prüfen
+        run: |
+          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Cleana-*-x86_64.AppImage --server > url2.txt 2> err2.txt &
+          for i in $(seq 1 30); do [ -s url2.txt ] && break; sleep 1; done
+          python3 tests/smoke_api.py --url "$(head -1 url2.txt)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paket-linux
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+
+  windows:
+    name: Windows (EXE-Installer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhängigkeiten
+        run: python -m pip install --upgrade pip psutil pywebview pyinstaller playwright
+      - name: Rauchtest (Quellcode)
+        run: python tests/smoke_api.py
+      - name: Programm bauen
+        run: >
+          pyinstaller --noconfirm --windowed --name Cleana --icon assets\cleana.ico
+          --add-data "web;web" --add-data "assets;assets" --collect-submodules cleana_app cleana.py
+      - name: Gebautes Programm prüfen (Schnittstellen und Seitenfotos)
+        shell: pwsh
+        run: |
+          $log = "$env:LOCALAPPDATA\Cleana\cleana.log"
+          $p = Start-Process -FilePath "dist\Cleana\Cleana.exe" -ArgumentList "--server" -PassThru
+          for ($i = 0; $i -lt 60; $i++) {
+            if ((Test-Path $log) -and (Select-String -Path $log -Pattern "token=" -Quiet)) { break }
+            Start-Sleep -Seconds 1
+          }
+          $url = (Select-String -Path $log -Pattern "http://127\.0\.0\.1:\d+/\?token=\S+").Matches[-1].Value
+          python tests/smoke_api.py --url $url
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tests/screenshots.py --url $url --channel msedge --out bilder-windows
+          Stop-Process -Id $p.Id -Force
+      - name: Fenster-App starten und fotografieren
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Cleana\Cleana.exe" -PassThru
+          Start-Sleep -Seconds 25
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force bilder-windows | Out-Null
+          $bmp.Save("bilder-windows\fenster.png")
+          $alive = -not $p.HasExited
+          "Fenster-Prozess läuft noch: $alive"
+          Get-Content "$env:LOCALAPPDATA\Cleana\cleana.log" -Tail 20 -ErrorAction SilentlyContinue
+          if (-not $alive) { exit 1 }
+          Stop-Process -Id $p.Id -Force
+      - name: Installer bauen
+        shell: pwsh
+        run: |
+          $version = python -c "import cleana_app; print(cleana_app.__version__)"
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyVersion=$version" packaging\windows\cleana.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Installer prüfen (stille Installation und Deinstallation)
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\Cleana-Setup-*.exe).FullName
+          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/CURRENTUSER", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Cleana\Cleana.exe"
+          if (-not (Test-Path $exe)) { "Cleana.exe nach der Installation nicht gefunden"; exit 1 }
+          "Installiert: $exe"
+          Start-Process -FilePath "$env:LOCALAPPDATA\Programs\Cleana\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path $exe) { "Deinstallation hat Cleana.exe nicht entfernt"; exit 1 }
+          "Deinstallation sauber"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paket-windows
+          path: dist/Cleana-Setup-*.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder-windows
+          path: bilder-windows
+
+  macos:
+    name: macOS (Lauftest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhängigkeiten
+        run: python -m pip install --upgrade pip psutil pywebview playwright
+      - name: Rauchtest und Seitenfotos
+        run: |
+          python tests/smoke_api.py
+          python cleana.py --server > url.txt 2> err.txt &
+          for i in $(seq 1 30); do [ -s url.txt ] && break; sleep 1; done
+          python tests/screenshots.py --url "$(head -1 url.txt)" --channel chrome --out bilder-macos
+      - name: Fenster-App starten
+        continue-on-error: true
+        run: |
+          python cleana.py > win.txt 2>&1 &
+          PID=$!
+          sleep 25
+          screencapture -x bilder-macos/fenster.png || true
+          if kill -0 $PID 2>/dev/null; then echo "Fenster-Prozess läuft noch: ja"; else echo "Fenster-Prozess beendet"; cat win.txt; exit 1; fi
+          kill $PID
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder-macos
+          path: bilder-macos
+
+  release:
+    name: Release veröffentlichen
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paket-*
+          path: out
+          merge-multiple: true
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          cat > notes.md <<'EOF'
+          ## Installation
+
+          - **Windows 10/11:** `Cleana-Setup-….exe` herunterladen und ausführen. Ohne Admin-Rechte möglich.
+          - **Ubuntu, Linux Mint, Debian:** `cleana_…_all.deb` herunterladen, dann `sudo apt install ./cleana_…_all.deb`.
+          - **Andere Linux-Systeme:** `Cleana-…-x86_64.AppImage` herunterladen, ausführbar machen und starten.
+            Braucht Python 3. Für das eigene Fenster GTK/WebKit (`gir1.2-webkit2-4.1`), sonst öffnet sich Cleana im Browser.
+
+          Unter Windows und macOS stehen Überwachung, Netzwerk, Speedtest, Prozesse, Speicher und Verlauf zur Verfügung.
+          Reparaturen, Paketverwaltung, Firewall und restloses Deinstallieren nutzen Linux-Werkzeuge und sind dort noch nicht verfügbar.
+          EOF
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" \
+            --title "Cleana ${GITHUB_REF_NAME#v}" --notes-file notes.md

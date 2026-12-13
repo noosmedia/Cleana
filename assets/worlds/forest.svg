@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#165952"/><stop offset=".49" stop-color="#7eb397"/><stop offset=".77" stop-color="#f8d987"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffea95"/><stop offset="1" stop-color="#ffdf91" stop-opacity="0"/></radialGradient>
+    <linearGradient id="slope" x2="0" y2="1"><stop stop-color="#316f61"/><stop offset="1" stop-color="#a8c987"/></linearGradient>
+    <path id="fir" d="M0-100L-9-67L-4-70L-15-47L-7-51L-21-26L-10-30L-25-3L-2-8V0H2V-8L24-4L11-30L19-27L7-52L15-48L5-70L9-68Z"/>
+    <g id="stand"><use xlink:href="#fir" transform="scale(.6)"/><use xlink:href="#fir" transform="translate(19) scale(.87)"/><use xlink:href="#fir" transform="translate(42) scale(.56)"/><use xlink:href="#fir" transform="translate(55) scale(.7)"/><use xlink:href="#fir" transform="translate(78)"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H640V260H0Z"/>
+  <ellipse fill="url(#glow)" cx="397" cy="113" rx="185" ry="150"/>
+  <circle fill="#fff4b6" cx="397" cy="106" r="45"/>
+  <path fill="#568b76" d="M0 147L189 86L243 128L307 98L384 147L421 131L441 137L531 79L640 126V260H0Z"/>
+  <path fill="url(#slope)" d="M0 96L130 128L192 114L240 146L269 137L364 174L417 157L448 160L510 118L540 125L640 78V260H0Z"/>
+  <path fill="#2f7460" d="M0 116Q120 129 277 199Q431 197 640 126V260H0Z"/>
+  <path fill="#9dc87f" opacity=".55" d="M218 181Q367 210 524 156L345 208Z"/>
+  <g fill="#205948">
+    <use xlink:href="#stand" transform="translate(249 212) scale(.39)"/><use xlink:href="#stand" transform="translate(283 213) scale(.28)"/>
+    <use xlink:href="#stand" transform="translate(396 221) scale(.36)"/><use xlink:href="#stand" transform="translate(425 214) scale(.5)"/><use xlink:href="#stand" transform="translate(467 204) scale(.62)"/>
+    <path d="M0 132Q240 195 383 219Q495 200 640 140V260H0Z"/>
+  </g>
+  <g fill="#0e392f"><path d="M0 147Q280 176 414 260H0ZM358 260Q495 226 640 179V260Z"/>
+    <use xlink:href="#stand" transform="translate(267 233) scale(-.84 .84)"/><use xlink:href="#stand" transform="translate(318 242) scale(-.64 .64)"/>
+    <use xlink:href="#stand" transform="translate(449 247) scale(.72)"/><use xlink:href="#stand" transform="translate(511 232) scale(1.02)"/>
+    <use xlink:href="#fir" transform="translate(588 238) scale(1.95)"/><use xlink:href="#fir" transform="translate(628 220) scale(1.5)"/>
+  </g>
+  <g fill="#ffef9a"><circle cx="256" cy="71" r="1.5"/><circle cx="284" cy="95" r="2"/><circle cx="331" cy="73" r="1"/><circle cx="489" cy="68" r="2"/><circle cx="519" cy="54" r="1.4"/><circle cx="479" cy="83" r="1"/></g>
+</svg>

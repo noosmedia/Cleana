@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from . import __version__, boot, cleaner, files, guardian, history, installs, jobs, netproc, network, repair, report, security, settings, sysinfo, tips
-from .util import APP_DIR, run_root
+from .util import APP_DIR, IS_MAC, IS_WIN, PLATFORM, run_root
 
 WEB_DIR = APP_DIR.parent / "web"
 ASSETS_DIR = APP_DIR.parent / "assets"
@@ -118,7 +118,7 @@ def api_get(path, q):
         return {"health": h, "tips": t, "insights": ins, "static": sysinfo.static_info(),
                 "disks": d, "battery": sysinfo.battery(), "traffic": sampler.traffic(),
                 "speed": (network.speed_history() or [None])[-1], "version": __version__,
-                "pending": not ins.get("checked")}
+                "platform": PLATFORM, "pending": not ins.get("checked")}
     if path == "/api/system":
         return {"static": sysinfo.static_info(), "sensors": sysinfo.all_sensors(), "battery": sysinfo.battery(),
                 "gpu": sysinfo.gpu_live()}
@@ -259,7 +259,8 @@ def api_post(path, b):
         return {"job": jobs.start(f"{unit} neu starten", rs).id}
     if path == "/api/settings":
         new = settings.update(b or {})
-        _apply_autostart(new)
+        if "autostart" in (b or {}).get("tray", {}):
+            _apply_autostart(new)
         return new
     if path == "/api/services/ignore":
         unit = (b.get("unit") or "").strip()
@@ -453,15 +454,39 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"error": str(ex)})
 
 
+def _launch_cmd():
+    """Befehl, mit dem sich Cleana selbst startet (Quellcode oder gebautes Programm)."""
+    import sys
+    if getattr(sys, "frozen", False):
+        return [sys.executable]
+    return [sys.executable, str(APP_DIR.parent / "cleana.py")]
+
+
 def _apply_autostart(st):
     """Autostart-Eintrag für den Hintergrund-Wächter anlegen/entfernen."""
+    import os
     from pathlib import Path
-    f = Path.home() / ".config" / "autostart" / "cleana-tray.desktop"
-    if st["tray"].get("autostart"):
+    on = bool(st["tray"].get("autostart"))
+    cmd = _launch_cmd() + ["--tray"]
+    if IS_WIN:
+        f = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Cleana.cmd"
+        content = "@echo off\r\nstart \"\" " + " ".join(f'"{c}"' for c in cmd) + "\r\n"
+    elif IS_MAC:
+        f = Path.home() / "Library" / "LaunchAgents" / "de.noosmedia.cleana.plist"
+        args = "".join(f"<string>{c}</string>" for c in cmd)
+        content = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+                   '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>'
+                   '<key>Label</key><string>de.noosmedia.cleana</string>'
+                   f'<key>ProgramArguments</key><array>{args}</array><key>RunAtLoad</key><true/></dict></plist>\n')
+    else:
+        f = Path.home() / ".config" / "autostart" / "cleana-tray.desktop"
+        appimage = os.environ.get("APPIMAGE")
+        exe = f'"{appimage}" --tray' if appimage else " ".join(f'"{c}"' for c in cmd)
+        content = ("[Desktop Entry]\nType=Application\nName=Cleana Wächter\nComment=Cleana im Hintergrund (Symbol neben der Uhr)\n"
+                   f"Exec={exe}\nIcon=cleana\nX-GNOME-Autostart-enabled=true\nX-GNOME-Autostart-Delay=20\n")
+    if on:
         f.parent.mkdir(parents=True, exist_ok=True)
-        launcher = APP_DIR.parent / "cleana.py"
-        f.write_text("[Desktop Entry]\nType=Application\nName=Cleana Wächter\nComment=Cleana im Hintergrund (Symbol neben der Uhr)\n"
-                     f"Exec=/usr/bin/python3 \"{launcher}\" --tray\nIcon=cleana\nX-GNOME-Autostart-enabled=true\nX-GNOME-Autostart-Delay=20\n")
+        f.write_text(content)
     elif f.exists():
         f.unlink()
 

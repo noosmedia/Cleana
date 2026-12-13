@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#233554"/><stop offset=".6" stop-color="#7cafd6"/><stop offset="1" stop-color="#edfaff"/></linearGradient>
+    <linearGradient id="face" x2=".32" y2="1"><stop stop-color="#ddf7ff"/><stop offset="1" stop-color="#5a89bd"/></linearGradient>
+    <linearGradient id="deep" x2=".16" y2="1"><stop stop-color="#4772a9"/><stop offset="1" stop-color="#152a4a"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H640V260H0Z"/>
+  <circle cx="317" cy="104" r="57" fill="#dbf9ff" opacity=".24"/>
+  <circle cx="317" cy="104" r="43" fill="#efffff"/>
+  <g fill="#d2ebff"><circle cx="215" cy="45" r="1.5"/><circle cx="265" cy="62" r="1"/><circle cx="386" cy="39" r="2"/><circle cx="531" cy="44" r="1.6"/><circle cx="564" cy="64" r="1"/><circle cx="583" cy="35" r="1"/></g>
+  <path fill="#aacdea" d="M0 160L115 122L166 144L281 87L353 151L522 126L571 82L640 154V260H0Z"/>
+  <path fill="#7399c7" d="M281 87L321 170L396 189L355 146L377 142ZM571 82L605 170L640 183V154Z"/>
+  <path fill="url(#face)" d="M170 241L287 153L320 159L373 97L396 100L451 37L507 92L529 99L578 174L637 194V260H170Z"/>
+  <path fill="url(#deep)" d="M451 37L439 88L459 124L444 129L481 190L578 174L529 99L507 92Z"/>
+  <path fill="#fbfeff" d="M451 37L425 91L431 101L393 153L407 104L373 126L396 100ZM373 97L341 150L352 143L320 159Z"/>
+  <path fill="#96badb" d="M451 37L465 82L486 91L491 112L516 122L507 92Z"/>
+  <path fill="#365681" d="M373 97L397 100L388 111L361 125L372 138L330 175Z"/>
+  <path fill="#6398c2" d="M640 111L592 129L553 114L517 157L471 173L407 213L570 221L640 175Z"/>
+  <path fill="#e4faff" d="M553 114L546 145L526 149L498 188L489 170L517 157Z"/>
+  <path fill="#31547a" d="M0 96L284 162L348 202L422 215L640 147V260H0Z"/>
+  <path fill="#172f50" d="M0 172L220 154L326 203L461 236L640 177V260H0Z"/>
+  <path fill="#89bbd8" d="M169 260L489 213L385 237L569 226L428 260Z"/>
+  <path fill="#d6f7ff" d="M220 260L415 226L373 238L434 237L343 260Z"/>
+</svg>
