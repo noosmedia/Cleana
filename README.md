@@ -4,6 +4,29 @@
 
 PC-Gesundheit für Linux, Windows und macOS: überwachen, bereinigen, reparieren, Netzwerk messen und Programme **restlos** deinstallieren – mit animierter Oberfläche in einem eigenen Fenster.
 
+![Rundgang durch Cleana](docs/bilder/cleana-rundgang.gif)
+
+<table>
+<tr>
+<td><img src="docs/bilder/uebersicht.png" alt="Übersicht (Polarlicht, dunkel)"><br><sub>Übersicht – Polarlicht</sub></td>
+<td><img src="docs/bilder/leistung.png" alt="Leistung (Kosmos)"><br><sub>Leistung – Kosmos</sub></td>
+</tr>
+<tr>
+<td><img src="docs/bilder/netzwerk.png" alt="Netzwerk (Lagune)"><br><sub>Netzwerk – Lagune</sub></td>
+<td><img src="docs/bilder/speicherplatz-karte.png" alt="Speicherplatz-Karte (Abendrot)"><br><sub>Speicherplatz-Karte – Abendrot</sub></td>
+</tr>
+<tr>
+<td><img src="docs/bilder/hardware.png" alt="Hardware & Sensoren (Bergwald, hell)"><br><sub>Hardware &amp; Sensoren – Bergwald hell</sub></td>
+<td><img src="docs/bilder/prozesse.png" alt="Prozesse"><br><sub>Prozesse</sub></td>
+</tr>
+<tr>
+<td><img src="docs/bilder/autostart.png" alt="Autostart & Dienste"><br><sub>Autostart &amp; Dienste – Start beschleunigen</sub></td>
+<td><img src="docs/bilder/einstellungen.png" alt="Wächter & Einstellungen"><br><sub>Wächter &amp; Einstellungen – Farbwelten</sub></td>
+</tr>
+</table>
+
+<sub>Die Bilder stammen von einem frischen Ubuntu-24.04-Testrechner bei GitHub (Rechnername „runnervm…“, Benutzer „runner“). Darum fehlen dort Grafikkarte, Temperaturen und WLAN.</sub>
+
 ## Installieren
 
 Fertige Pakete liegen unter **Releases**:
@@ -78,3 +101,7 @@ In der Übersicht öffnet **Details ansehen** die Begründung des Gesundheitswer
 * Admin-Aktionen laufen über `pkexec` (Passwortabfrage von Linux Mint) und den Helfer `cleana_app/root_helper.py`, der nur fest hinterlegte Aktionen ausführt und Systemordner sowie persönliche Ordner (Dokumente, Bilder …) nie löscht.
 * Vor dem Löschen bei Deinstallationen wird standardmäßig eine Sicherung angelegt: `~/.local/share/cleana/backups/`.
 * Daten von Cleana: `~/.local/share/cleana/` (Aufzeichnungen, Speedtest-Verlauf, Datenverbrauch, SMART-Ergebnisse).
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE). Copyright (c) 2026 noosmedia.
